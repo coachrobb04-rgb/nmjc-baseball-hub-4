@@ -143,16 +143,28 @@
     .group-card .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
     .group-card ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
 
-    .player-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
-    @media (max-width: 900px) { .player-layout { grid-template-columns: 1fr; } }
-
-    .player-list { max-height: 620px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
-    .player-item {
-      width: 100%; text-align: left; background: #fff; border: none;
-      border-bottom: 1px solid var(--border); padding: 10px 12px; cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center;
+    .player-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
     }
-    .player-item.active { background: #fff3f4; border-left: 4px solid var(--crimson); font-weight: 700; }
+    .player-picker select {
+      flex: 1 1 320px;
+      max-width: 540px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-weight: 600;
+    }
+    .player-picker input {
+      flex: 0 1 240px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
     .task-row {
@@ -260,14 +272,13 @@
     </section>
 
     <section id="tab-player" class="card hidden">
-      <h2>Individual Player Hub — Select Your Name</h2>
-      <div class="player-layout">
-        <div>
-          <input id="playerHubSearch" type="search" placeholder="Search your name or #…" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;" />
-          <div id="playerList" class="player-list"></div>
-        </div>
-        <div id="playerDetail"></div>
+      <h2>Player Hub</h2>
+      <div class="player-picker">
+        <label for="playerSelect" style="font-weight:700;">Select Player:</label>
+        <select id="playerSelect" aria-label="Select Player"></select>
+        <input id="playerHubSearch" type="search" placeholder="Filter dropdown by name or #…" />
       </div>
+      <div id="playerDetail"></div>
     </section>
   </main>
 
@@ -374,7 +385,7 @@
     function isThrowingEligiblePlayer(player) {
       if (!player) return false;
       const pos = String(player.pos || '');
-      return /RHP|LHP|P\b|TWO[-_\s]?WAY/i.test(pos) || String(player.groupId) === 'g6';
+      return /\b(RHP|LHP|P|TWP)\b|RHP\/|LHP\/|\/RHP|\/LHP|TWO[-_\s]?WAY/i.test(pos) || String(player.groupId) === 'g6';
     }
 
     function selectTab(target) {
@@ -521,35 +532,40 @@
       localStorage.setItem(LIFTS_KEY, JSON.stringify(all));
     }
 
-    function buildPlayerTasks(player, groupPractice, tRow, dates) {
+    function buildPlayerTasks(player, groupPractice, tRow, dates, hasThrowingMatrix) {
       const tasks = [];
       groupPractice.forEach(item => {
         tasks.push(`${item.day} ${item.time}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
       });
-      if (tRow) {
+      if (hasThrowingMatrix && tRow) {
         const firstDay = dates[0];
         const v = String(tRow[firstDay] || 'off').replace('_', ' ');
         tasks.push(`Throwing Plan (${firstDay}): ${v.toUpperCase()}`);
       } else {
-        tasks.push('Daily Throwing / Catch Play Progression');
+        tasks.push('Daily Position Catch Play / Defensive Work');
       }
-      tasks.push('Arm Care / Mobility & Weight Room Work');
+      tasks.push('Mobility & Weight Room Work');
       return tasks;
     }
 
     function renderPlayerHub() {
       const q = document.getElementById('playerHubSearch').value.trim().toLowerCase();
-      const list = (state.roster || []).filter(p => !q || `${p.num} ${p.first} ${p.last} ${p.pos}`.toLowerCase().includes(q));
-      if (!list.some(p => Number(p.num) === Number(selectedPlayerNum)) && list.length) selectedPlayerNum = list[0].num;
+      const allRoster = [...(state.roster || [])].sort((a, b) =>
+        `${a.last} ${a.first}`.localeCompare(`${b.last} ${b.first}`)
+      );
+      const filtered = allRoster.filter(p => !q || `${p.num} ${p.first} ${p.last} ${p.pos}`.toLowerCase().includes(q));
+      const dropdownItems = filtered.length ? filtered : allRoster;
 
-      document.getElementById('playerList').innerHTML = list.map(p => `
-        <button class="player-item ${Number(p.num) === Number(selectedPlayerNum) ? 'active' : ''}" type="button" onclick="openPlayer(${p.num})">
-          <span><strong>#${p.num}</strong> ${p.last}, ${p.first}</span>
-          <span style="color:var(--muted);font-size:0.8rem;">${p.pos}</span>
-        </button>
-      `).join('');
+      if (!dropdownItems.some(p => Number(p.num) === Number(selectedPlayerNum)) && dropdownItems.length) {
+        selectedPlayerNum = dropdownItems[0].num;
+      }
 
-      const p = (state.roster || []).find(i => Number(i.num) === Number(selectedPlayerNum)) || state.roster?.[0];
+      const selectEl = document.getElementById('playerSelect');
+      selectEl.innerHTML = dropdownItems.map(p =>
+        `<option value="${p.num}" ${Number(p.num) === Number(selectedPlayerNum) ? 'selected' : ''}>#${p.num} — ${p.last}, ${p.first} (${p.pos})</option>`
+      ).join('');
+
+      const p = allRoster.find(i => Number(i.num) === Number(selectedPlayerNum)) || allRoster[0];
       if (!p) return;
 
       applyViewMode();
@@ -560,20 +576,26 @@
       const weekKey = Object.keys(state.throwing || {})[0] || '1/10 - 1/17';
       const week = state.throwing?.[weekKey];
       const dates = week?.dates || ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'];
-      const tRow = week?.cells?.[String(p.num)];
+      const hasThrowingMatrix = isThrowingEligiblePlayer(p);
+      const tRow = hasThrowingMatrix ? week?.cells?.[String(p.num)] : null;
 
-      const tasks = buildPlayerTasks(p, groupPractice, tRow, dates);
+      const tasks = buildPlayerTasks(p, groupPractice, tRow, dates, hasThrowingMatrix);
       const todayIso = new Date().toISOString().slice(0, 10);
       const pastCheckins = getCheckins()[String(p.num)] || [];
 
-      const throwingHtml = tRow
-        ? `<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>${dates.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody><tr>${
-            dates.map(d => {
-              const v = String(tRow[d] || 'off').toLowerCase().replace(/\s+/g, '_');
-              return `<td><span class="cell-badge t-${v}">${v.replace('_', ' ')}</span></td>`;
-            }).join('')
-          }</tr></tbody></table></div>`
-        : '<p style="color:var(--muted);">Position Player — Check Coach Board for daily throwing &amp; hitting rotations.</p>';
+      const throwingSectionHtml = hasThrowingMatrix
+        ? `<div class="card" style="margin-bottom:12px;">
+            <h3 style="margin:0 0 8px;">Throwing Schedule (${weekKey})</h3>
+            ${tRow
+              ? `<div class="table-wrap"><table><thead><tr>${dates.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody><tr>${
+                  dates.map(d => {
+                    const v = String(tRow[d] || 'off').toLowerCase().replace(/\s+/g, '_');
+                    return `<td><span class="cell-badge t-${v}">${v.replace('_', ' ')}</span></td>`;
+                  }).join('')
+                }</tr></tbody></table></div>`
+              : '<p style="color:var(--muted);margin:0;">Arm/Two-Way Profile — No throwing cells posted for this date range yet.</p>'}
+          </div>`
+        : '';
 
       const lifts = getPlayerLifts()[String(p.num)] || [];
 
@@ -617,10 +639,7 @@
             </div>` : ''}
         </div>
 
-        <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 8px;">Throwing Schedule (${weekKey})</h3>
-          ${throwingHtml}
-        </div>
+        ${throwingSectionHtml}
 
         <div class="card">
           <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log</h3>
@@ -726,6 +745,10 @@
     document.getElementById('rosterSearch').addEventListener('input', renderRoster);
     document.getElementById('rosterGroupFilter').addEventListener('change', renderRoster);
     document.getElementById('playerHubSearch').addEventListener('input', renderPlayerHub);
+    document.getElementById('playerSelect').addEventListener('change', e => {
+      selectedPlayerNum = Number(e.target.value);
+      renderPlayerHub();
+    });
     document.getElementById('refreshBtn').addEventListener('click', loadFromSheet);
 
     document.getElementById('exportBtn').addEventListener('click', () => {
