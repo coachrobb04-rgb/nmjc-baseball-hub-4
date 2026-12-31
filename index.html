@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NMJC Thunderbirds Baseball Hub</title>
+  <style>
+    :root {
+      --crimson: #b81d24;
+      --crimson-dark: #7d1016;
+      --gold: #f2b705;
+      --turquoise: #00a8b5;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #16202a;
+      --muted: #5c6b7a;
+      --border: #dce3ea;
+      --bullpen: #cfe8ff;
+      --bullpen-ink: #0c4a8a;
+      --recovery: #e7dcff;
+      --recovery-ink: #4d2299;
+      --light-catch: #fff3b0;
+      --light-catch-ink: #6e5200;
+      --long-toss: #d4f5dc;
+      --long-toss-ink: #166534;
+      --live: #ffd6d6;
+      --live-ink: #991b1b;
+      --off: #f1f5f9;
+      --off-ink: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: linear-gradient(120deg, var(--crimson-dark) 0%, var(--crimson) 62%, #1d3557 100%);
+      color: #fff;
+      padding: 18px 24px;
+      border-bottom: 4px solid var(--gold);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .badge {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: var(--turquoise); border: 2px solid var(--gold);
+      display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
+    .brand p { margin: 3px 0 0; font-size: 0.88rem; color: #ffe9a8; }
+
+    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .sync-pill {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+    .dot.ok { background: #22c55e; }
+    .dot.err { background: #fb7185; }
+
+    button, select, input, textarea { font: inherit; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 13px;
+      cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    }
+    .btn-gold { background: var(--gold); color: #16202a; }
+    .btn-turquoise { background: var(--turquoise); color: #fff; }
+    .btn-crimson { background: var(--crimson); color: #fff; }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+    .tab-btn {
+      background: var(--card); color: var(--ink); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+
+    .grid-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 4px solid var(--turquoise); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi .value { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .toolbar input, .toolbar select {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; min-width: 190px;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #16202a; color: #fff; font-size: 0.8rem; position: sticky; top: 0; }
+    tr:nth-child(even) td { background: #fafbfd; }
+
+    .group-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+      background: #e6f7f8; color: #006d77; border: 1px solid #99e2e6;
+    }
+
+    .cell-badge {
+      display: inline-block; padding: 4px 8px; border-radius: 6px;
+      font-size: 0.76rem; font-weight: 700; text-transform: capitalize;
+    }
+    .t-bullpen { background: var(--bullpen); color: var(--bullpen-ink); }
+    .t-recovery { background: var(--recovery); color: var(--recovery-ink); }
+    .t-light_catch { background: var(--light-catch); color: var(--light-catch-ink); }
+    .t-long_toss { background: var(--long-toss); color: var(--long-toss-ink); }
+    .t-live { background: var(--live); color: var(--live-ink); }
+    .t-off { background: var(--off); color: var(--off-ink); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+    .groups-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .group-card {
+      border: 1px solid var(--border); border-left: 5px solid var(--crimson);
+      border-radius: 12px; padding: 14px; background: #fff;
+    }
+    .group-card h3 { margin: 0 0 4px; font-size: 1rem; }
+    .group-card .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+    .group-card ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
+
+    .player-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    @media (max-width: 900px) { .player-layout { grid-template-columns: 1fr; } }
+
+    .player-list { max-height: 620px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .player-item {
+      width: 100%; text-align: left; background: #fff; border: none;
+      border-bottom: 1px solid var(--border); padding: 10px 12px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .player-item.active { background: #fff3f4; border-left: 4px solid var(--crimson); font-weight: 700; }
+
+    .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+    .task-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fafbfd;
+      cursor: pointer;
+    }
+    .task-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--crimson); }
+    .task-row.done { background: #eefbf3; border-color: #86efac; }
+    .task-row.done span { text-decoration: line-through; color: #166534; }
+
+    textarea.feedback-box {
+      width: 100%; min-height: 90px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 10px; resize: vertical; margin-bottom: 10px;
+    }
+
+    .status-note { font-size: 0.85rem; margin-left: 10px; font-weight: 600; }
+    .status-ok { color: #166534; }
+    .status-warn { color: #9a3412; }
+
+    .lift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .lift-form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge">NMJC</div>
+      <div>
+        <h1>NMJC Thunderbirds Baseball Hub</h1>
+        <p>Spring 2027 Roster, Groups, Practice Plans, Throwing Matrix (1/10–1/17) &amp; Player Check-Offs</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="sync-pill">
+        <span id="syncDot" class="dot"></span>
+        <span id="syncText">Syncing sheet…</span>
+      </div>
+      <button id="refreshBtn" class="btn btn-gold" type="button">Sync Sheet</button>
+      <button id="exportBtn" class="btn btn-turquoise" type="button">Export JSON</button>
+      <button id="modeBtn" class="btn btn-outline" type="button">View: Coach</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-kpis">
+      <div class="kpi"><div class="label">Active Roster</div><div id="kpiRoster" class="value">37</div></div>
+      <div class="kpi"><div class="label">Practice Groups</div><div id="kpiGroups" class="value">6</div></div>
+      <div class="kpi"><div class="label">Pitchers &amp; Two-Way</div><div id="kpiArms" class="value">20</div></div>
+      <div class="kpi"><div class="label">Two-Way (Group 6)</div><div id="kpiTwoWay" class="value">4</div></div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="roster" type="button">Roster</button>
+      <button class="tab-btn" data-tab="groups" type="button">Groups (1–6)</button>
+      <button class="tab-btn" data-tab="practice" type="button">Practice Plan</button>
+      <button class="tab-btn" data-tab="throwing" type="button">Throwing Matrix (1/10–1/17)</button>
+      <button class="tab-btn" data-tab="player" type="button">Player Hub</button>
+    </nav>
+
+    <section id="tab-roster" class="card">
+      <h2>Spring 2027 Roster</h2>
+      <div class="toolbar">
+        <input id="rosterSearch" type="search" placeholder="Search name, #, position, hometown…" />
+        <select id="rosterGroupFilter"><option value="">All Groups</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Player</th><th>Pos</th><th>Class</th><th>Hometown</th><th>Previous School</th><th>Group</th>
+            </tr>
+          </thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-groups" class="card hidden">
+      <h2>Practice &amp; Staff Groups</h2>
+      <div id="groupsGrid" class="groups-grid"></div>
+    </section>
+
+    <section id="tab-practice" class="card hidden">
+      <h2>Practice Schedule</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Day</th><th>Time</th><th>Session</th><th>Group</th><th>Notes</th></tr></thead>
+          <tbody id="practiceBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-throwing" class="card hidden">
+      <h2>Throwing Matrix (1/10 – 1/17)</h2>
+      <div class="legend">
+        <span class="cell-badge t-bullpen">bullpen</span>
+        <span class="cell-badge t-recovery">recovery</span>
+        <span class="cell-badge t-light_catch">light_catch</span>
+        <span class="cell-badge t-long_toss">long_toss</span>
+        <span class="cell-badge t-live">live</span>
+        <span class="cell-badge t-off">off</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="throwingHeadRow"></tr></thead>
+          <tbody id="throwingBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-player" class="card hidden">
+      <h2>Individual Player Hub — Select Your Name</h2>
+      <div class="player-layout">
+        <div>
+          <input id="playerHubSearch" type="search" placeholder="Search your name or #…" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;" />
+          <div id="playerList" class="player-list"></div>
+        </div>
+        <div id="playerDetail"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
+    const CACHE_KEY = 'nmjc_thunderbirds_hub_v7_sheet_cache';
+    const LIFTS_KEY = 'nmjc_thunderbirds_hub_v7_lifts';
+    const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v7_checkins';
+
+    const FALLBACK_DATA = {
+      groups: [
+        { id: 'g1', name: 'Group 1: Infielders', subtitle: 'Includes #12 Wyatt Tinker' },
+        { id: 'g2', name: 'Group 2: Outfielders', subtitle: 'Corner & center OF' },
+        { id: 'g3', name: 'Group 3: Catchers & Utility', subtitle: 'C & Util' },
+        { id: 'g4', name: 'Group 4: RHP Staff', subtitle: 'Includes #20 Kyle Moczygemba (RHP)' },
+        { id: 'g5', name: 'Group 5: LHP Staff', subtitle: 'Left-handed pitchers' },
+        { id: 'g6', name: 'Group 6: Two-Way Players', subtitle: 'Exclusively #18 #23 #33 #36' }
+      ],
+      roster: [
+        { num: 2, first: 'Zorian', last: 'Palmore', pos: 'OF', classYear: 'Fr.', hometown: 'Euless, TX', prevSchool: 'Trinity HS', groupId: 'g2' },
+        { num: 3, first: 'Sebastian', last: 'Torres', pos: 'Inf.', classYear: 'So.', hometown: 'Caguas, Puerto Rico', prevSchool: 'Indiana State', groupId: 'g1' },
+        { num: 4, first: 'Angel', last: 'Toro', pos: 'MIF', classYear: 'So.', hometown: 'Caracas, Venezuela', prevSchool: 'Unidad Educativa Liceo Alcazar', groupId: 'g1' },
+        { num: 5, first: 'Jeremy', last: 'Cuevas', pos: 'Inf.', classYear: 'So.', hometown: 'Bayamon, Puerto Rico', prevSchool: 'Carlos Beltran Academy', groupId: 'g1' },
+        { num: 7, first: 'Marley', last: 'Sebastian', pos: 'MIF', classYear: 'Fr.', hometown: 'Wailuku, Hawaii', prevSchool: 'HP Baldwin HS', groupId: 'g1' },
+        { num: 8, first: 'Guus', last: 'Toemen', pos: 'OF', classYear: 'Fr.', hometown: 'Boxtel, Nederland', prevSchool: 'Het Hooghuis Stadion', groupId: 'g2' },
+        { num: 9, first: 'Manuel', last: 'Chavez', pos: 'Util.', classYear: 'Fr.', hometown: 'Ahumada, Mexico', prevSchool: 'Colegio De Bachilleres Plantel 17', groupId: 'g3' },
+        { num: 10, first: 'Samuel', last: 'Morales', pos: 'Inf.', classYear: 'So.', hometown: 'San Antonio, Texas', prevSchool: 'Cornerstone Christian Academy', groupId: 'g1' },
+        { num: 11, first: 'Addison', last: 'Bishop-Worn', pos: 'OF', classYear: 'Fr.', hometown: 'Melbourne, Australia', prevSchool: 'Manor Lakes P-12 College', groupId: 'g2' },
+        { num: 12, first: 'Wyatt', last: 'Tinker', pos: 'Inf.', classYear: 'Fr.', hometown: 'Albuquerque, New Mexico', prevSchool: 'Rio Rancho HS', groupId: 'g1' },
+        { num: 13, first: 'Diego', last: 'Fernandez', pos: 'Util.', classYear: 'Fr.', hometown: 'Nava, Mexico', prevSchool: 'Escuela Jaime Lozano Benavides', groupId: 'g3' },
+        { num: 15, first: 'Jorrit', last: 'Patist', pos: 'C', classYear: 'Fr.', hometown: 'Culemborg, Nederland', prevSchool: 'Lucent College', groupId: 'g3' },
+        { num: 16, first: 'Jeanier', last: 'Cardenas', pos: 'RHP', classYear: 'Fr.', hometown: 'Aragua, Venezuela', prevSchool: '', groupId: 'g4' },
+        { num: 17, first: 'Dyllan', last: 'Thiebaud', pos: 'RHP', classYear: 'So.', hometown: 'Lockney, Texas', prevSchool: 'Lockney HS', groupId: 'g4' },
+        { num: 18, first: 'Dean', last: 'Ellison', pos: 'LHP/OF', classYear: 'Fr.', hometown: 'Rio Rancho, New Mexico', prevSchool: 'Rio Rancho HS', groupId: 'g6' },
+        { num: 19, first: 'Andrew', last: 'DeLeon', pos: 'LHP', classYear: 'So.', hometown: 'Laredo, Texas', prevSchool: 'Alexander HS', groupId: 'g5' },
+        { num: 20, first: 'Kyle', last: 'Moczygemba', pos: 'RHP', classYear: 'So.', hometown: 'Lubbock, Texas', prevSchool: 'Trinity Christian HS', groupId: 'g4' },
+        { num: 21, first: 'Tobias', last: 'Imming', pos: 'RHP', classYear: 'So.', hometown: 'Akersloot, Nederland', prevSchool: 'Caland Lyceum', groupId: 'g4' },
+        { num: 22, first: 'Roque', last: 'Silva', pos: 'LHP', classYear: 'Fr.', hometown: 'Juarez, Mexico', prevSchool: '', groupId: 'g5' },
+        { num: 23, first: 'Xavier', last: 'Brault', pos: 'RHP/OF', classYear: 'Fr.', hometown: 'Blainville, Canada', prevSchool: 'Northern Pre University', groupId: 'g6' },
+        { num: 24, first: 'Eli', last: 'Edmiston', pos: 'RHP', classYear: 'So.', hometown: 'Farmington, New Mexico', prevSchool: 'Eastern New Mexico', groupId: 'g4' },
+        { num: 25, first: 'Carlos', last: 'Beltran', pos: 'C', classYear: 'Fr.', hometown: 'Terehuito, Mexico', prevSchool: 'COTSIN', groupId: 'g3' },
+        { num: 26, first: 'Sunmyung', last: 'Lee', pos: 'OF', classYear: 'Fr.', hometown: 'Seoul, South Korea', prevSchool: 'Baeksong HS', groupId: 'g2' },
+        { num: 27, first: 'Riley', last: 'Hall', pos: 'RHP', classYear: 'So.', hometown: 'Perth, Australia', prevSchool: 'Darling Range', groupId: 'g4' },
+        { num: 28, first: 'Nick', last: 'Szabo', pos: 'RHP', classYear: 'Fr.', hometown: 'Toronto, Canada', prevSchool: 'Sinclair Secondary', groupId: 'g4' },
+        { num: 29, first: 'Amarensio', last: 'Franka', pos: 'Inf.', classYear: 'So.', hometown: 'Rotterdam, Nederland', prevSchool: 'Iowa Western', groupId: 'g1' },
+        { num: 30, first: 'Obed', last: 'Reyes', pos: 'RHP', classYear: 'So.', hometown: 'Delicias, Mexico', prevSchool: 'Odessa', groupId: 'g4' },
+        { num: 31, first: 'Damien', last: 'Wilson', pos: 'LHP', classYear: 'Fr.', hometown: 'Sydney, Australia', prevSchool: 'De La Salle College', groupId: 'g5' },
+        { num: 32, first: 'Kade', last: 'Kiss', pos: 'LHP', classYear: 'Fr.', hometown: 'Alamogordo, New Mexico', prevSchool: 'Alamogordo HS', groupId: 'g5' },
+        { num: 33, first: 'Callan', last: 'Warren', pos: 'RHP/Inf.', classYear: 'Fr.', hometown: 'Odessa, Texas', prevSchool: 'Permian HS', groupId: 'g6' },
+        { num: 34, first: 'Caden', last: 'Plunkett', pos: 'RHP', classYear: 'So.', hometown: 'Frisco, Texas', prevSchool: 'Cisco', groupId: 'g4' },
+        { num: 35, first: 'Aiden', last: 'Hernandez', pos: 'LHP', classYear: 'Fr.', hometown: 'Houston, Texas', prevSchool: 'Almeta Crawford HS', groupId: 'g5' },
+        { num: 36, first: 'Chan', last: 'Yun', pos: 'MIF/RHP', classYear: 'Fr.', hometown: 'Seoul, South Korea', prevSchool: 'Bugil HS', groupId: 'g6' },
+        { num: 37, first: 'Max', last: 'Laflamme', pos: 'RHP', classYear: 'Fr.', hometown: 'Whitby, Canada', prevSchool: 'Donald A. Wilson Secondary', groupId: 'g4' },
+        { num: 38, first: 'Cole', last: 'Kessner', pos: 'Util.', classYear: 'Fr.', hometown: 'Hobbs, New Mexico', prevSchool: 'Hobbs HS', groupId: 'g3' },
+        { num: 40, first: 'Kade', last: 'Strandquist', pos: 'RHP', classYear: 'Fr.', hometown: 'Stetler, Canada', prevSchool: 'Lindsay Thurber Comprehensive HS', groupId: 'g4' },
+        { num: 42, first: 'Ivan', last: 'Gomez', pos: 'Util.', classYear: 'So.', hometown: 'Barquisimeto, Venezuela', prevSchool: 'College of Southern Maryland', groupId: 'g3' }
+      ],
+      practice: [
+        { day: 'Monday', time: '1:30 PM', title: 'Infield & Situational Rotations', groupId: 'g1', notes: 'Focus on double-play turns & first-step reads' },
+        { day: 'Monday', time: '1:30 PM', title: 'Outfield Routes & Crow Hops', groupId: 'g2', notes: 'Tracking fly balls & communication' },
+        { day: 'Monday', time: '1:30 PM', title: 'Receiving, Blocking & Hitting Split', groupId: 'g3', notes: 'Catcher framing & utility BP' },
+        { day: 'Monday', time: '2:30 PM', title: 'PFP, Conditioning & Charting', groupId: 'g4', notes: 'RHP group including #20 Kyle Moczygemba' },
+        { day: 'Monday', time: '2:30 PM', title: 'PFP, Pickoffs & Conditioning', groupId: 'g5', notes: 'LHP group' },
+        { day: 'Monday', time: '1:30 PM', title: 'Two-Way Split (Hitting + Pitching Prep)', groupId: 'g6', notes: 'Exclusively #18 Ellison #23 Brault #33 Warren #36 Yun' }
+      ],
+      throwing: {
+        '1/10 - 1/17': {
+          dates: ['1/10', '1/11', '1/12', '1/13', '1/14', '1/15', '1/16', '1/17'],
+          cells: {
+            '23': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '16': { '1/10': 'light_catch', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '19': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '24': { '1/10': 'long_toss', '1/11': 'light_catch', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '18': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '27': { '1/10': 'long_toss', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '35': { '1/10': 'long_toss', '1/11': 'long_toss', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '21': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '32': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '37': { '1/10': 'long_toss', '1/11': 'light_catch', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '20': { '1/10': 'long_toss', '1/11': 'light_catch', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '34': { '1/10': 'light_catch', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '30': { '1/10': 'light_catch', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '22': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '40': { '1/10': 'long_toss', '1/11': 'light_catch', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '28': { '1/10': 'long_toss', '1/11': 'light_catch', '1/12': 'bullpen', '1/13': 'recovery', '1/14': 'light_catch', '1/15': 'long_toss', '1/16': 'recovery', '1/17': 'live' },
+            '17': { '1/10': 'light_catch', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '33': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' },
+            '31': { '1/10': 'light_catch', '1/11': 'bullpen', '1/12': 'recovery', '1/13': 'light_catch', '1/14': 'long_toss', '1/15': 'recovery', '1/16': 'live', '1/17': 'off' },
+            '36': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' }
+          }
+        }
+      }
+    };
+
+    let state = structuredClone(FALLBACK_DATA);
+    let selectedPlayerNum = 2;
+    let isCoachView = true;
+
+    function setSyncStatus(mode, text) {
+      document.getElementById('syncDot').className = 'dot ' + (mode || '');
+      document.getElementById('syncText').textContent = text;
+    }
+
+    async function loadFromSheet() {
+      setSyncStatus('', 'Syncing sheet…');
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        state = {
+          roster: Array.isArray(data.roster) && data.roster.length ? data.roster : FALLBACK_DATA.roster,
+          groups: Array.isArray(data.groups) && data.groups.length ? data.groups : FALLBACK_DATA.groups,
+          practice: Array.isArray(data.practice) && data.practice.length ? data.practice : FALLBACK_DATA.practice,
+          throwing: data.throwing && Object.keys(data.throwing).length ? data.throwing : FALLBACK_DATA.throwing
+        };
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
+        setSyncStatus('ok', 'Live Sheet synced');
+      } catch (err) {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          try { state = JSON.parse(cached).state || state; } catch (_) {}
+          setSyncStatus('err', 'Offline / cached sheet');
+        } else {
+          setSyncStatus('err', 'Using fallback roster');
+        }
+      }
+      renderAll();
+    }
+
+    function groupMap() {
+      const m = {};
+      (state.groups || []).forEach(g => { m[g.id] = g; });
+      return m;
+    }
+
+    function renderKPIs() {
+      const roster = state.roster || [];
+      document.getElementById('kpiRoster').textContent = roster.length;
+      document.getElementById('kpiGroups').textContent = (state.groups || []).length;
+      document.getElementById('kpiArms').textContent = roster.filter(p => /RHP|LHP/i.test(String(p.pos || ''))).length;
+      document.getElementById('kpiTwoWay').textContent = roster.filter(p => String(p.groupId) === 'g6').length;
+    }
+
+    function renderRoster() {
+      const gMap = groupMap();
+      const filterEl = document.getElementById('rosterGroupFilter');
+      const cur = filterEl.value;
+      filterEl.innerHTML = '<option value="">All Groups</option>' + (state.groups || []).map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+      filterEl.value = cur;
+      const q = document.getElementById('rosterSearch').value.trim().toLowerCase();
+      const rows = (state.roster || []).filter(p => {
+        const okG = !cur || String(p.groupId) === cur;
+        const hay = `${p.num} ${p.first} ${p.last} ${p.pos} ${p.classYear} ${p.hometown} ${p.prevSchool}`.toLowerCase();
+        return okG && (!q || hay.includes(q));
+      });
+      document.getElementById('rosterBody').innerHTML = rows.map(p => `<tr>
+        <td><strong>#${p.num}</strong></td>
+        <td><button class="btn" style="padding:2px 6px;background:none;color:var(--crimson);text-decoration:underline;" onclick="openPlayer(${p.num})">${p.last}, ${p.first}</button></td>
+        <td>${p.pos}</td><td>${p.classYear}</td><td>${p.hometown || ''}</td><td>${p.prevSchool || ''}</td>
+        <td><span class="group-pill">${gMap[p.groupId]?.name || p.groupId}</span></td>
+      </tr>`).join('');
+    }
+
+    function renderGroups() {
+      const roster = state.roster || [];
+      document.getElementById('groupsGrid').innerHTML = (state.groups || []).map(g => {
+        const members = roster.filter(p => String(p.groupId) === String(g.id));
+        return `<div class="group-card">
+          <h3>${g.name} (${members.length})</h3>
+          <div class="sub">${g.subtitle || ''}</div>
+          <ul>${members.map(p => `<li>#${p.num} ${p.first} ${p.last} — <em>${p.pos}</em></li>`).join('')}</ul>
+        </div>`;
+      }).join('');
+    }
+
+    function renderPractice() {
+      const gMap = groupMap();
+      document.getElementById('practiceBody').innerHTML = (state.practice || []).map(i => `<tr>
+        <td>${i.day}</td><td>${i.time}</td><td><strong>${i.title}</strong></td>
+        <td><span class="group-pill">${gMap[i.groupId]?.name || i.groupId}</span></td>
+        <td>${i.notes || ''}</td>
+      </tr>`).join('');
+    }
+
+    function renderThrowing() {
+      const weekKey = Object.keys(state.throwing || {})[0] || '1/10 - 1/17';
+      const week = state.throwing?.[weekKey] || { dates: ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'], cells: {} };
+      const dates = week.dates || ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'];
+      document.getElementById('throwingHeadRow').innerHTML = '<th>#</th><th>Player</th><th>Pos</th>' + dates.map(d => `<th>${d}</th>`).join('');
+      const byNum = {};
+      (state.roster || []).forEach(p => { byNum[String(p.num)] = p; });
+      const nums = Object.keys(week.cells || {}).sort((a, b) => Number(a) - Number(b));
+      document.getElementById('throwingBody').innerHTML = nums.map(num => {
+        const p = byNum[num] || { first: '', last: '', pos: '' };
+        const row = week.cells[num] || {};
+        const tds = dates.map(d => {
+          const v = String(row[d] || 'off').toLowerCase().replace(/\s+/g, '_');
+          return `<td><span class="cell-badge t-${v}">${v.replace('_', ' ')}</span></td>`;
+        }).join('');
+        return `<tr><td><strong>#${num}</strong></td><td>${p.last}, ${p.first}</td><td>${p.pos}</td>${tds}</tr>`;
+      }).join('');
+    }
+
+    function getCheckins() {
+      try { return JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function saveCheckinLocal(num, entry) {
+      const all = getCheckins();
+      const k = String(num);
+      all[k] = all[k] || [];
+      all[k].unshift(entry);
+      localStorage.setItem(CHECKINS_KEY, JSON.stringify(all));
+    }
+
+    function getPlayerLifts() {
+      try { return JSON.parse(localStorage.getItem(LIFTS_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function savePlayerLift(num, entry) {
+      const all = getPlayerLifts();
+      const k = String(num);
+      all[k] = all[k] || [];
+      all[k].unshift(entry);
+      localStorage.setItem(LIFTS_KEY, JSON.stringify(all));
+    }
+
+    function buildPlayerTasks(player, groupPractice, tRow, dates) {
+      const tasks = [];
+      groupPractice.forEach(item => {
+        tasks.push(`${item.day} ${item.time}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
+      });
+      if (tRow) {
+        const firstDay = dates[0];
+        const v = String(tRow[firstDay] || 'off').replace('_', ' ');
+        tasks.push(`Throwing Plan (${firstDay}): ${v.toUpperCase()}`);
+      } else {
+        tasks.push('Daily Throwing / Catch Play Progression');
+      }
+      tasks.push('Arm Care / Mobility & Weight Room Work');
+      return tasks;
+    }
+
+    function renderPlayerHub() {
+      const q = document.getElementById('playerHubSearch').value.trim().toLowerCase();
+      const list = (state.roster || []).filter(p => !q || `${p.num} ${p.first} ${p.last} ${p.pos}`.toLowerCase().includes(q));
+      if (!list.some(p => Number(p.num) === Number(selectedPlayerNum)) && list.length) selectedPlayerNum = list[0].num;
+
+      document.getElementById('playerList').innerHTML = list.map(p => `
+        <button class="player-item ${Number(p.num) === Number(selectedPlayerNum) ? 'active' : ''}" type="button" onclick="openPlayer(${p.num})">
+          <span><strong>#${p.num}</strong> ${p.last}, ${p.first}</span>
+          <span style="color:var(--muted);font-size:0.8rem;">${p.pos}</span>
+        </button>
+      `).join('');
+
+      const p = (state.roster || []).find(i => Number(i.num) === Number(selectedPlayerNum)) || state.roster?.[0];
+      if (!p) return;
+
+      const gMap = groupMap();
+      const g = gMap[p.groupId];
+      const groupPractice = (state.practice || []).filter(item => String(item.groupId) === String(p.groupId));
+      const weekKey = Object.keys(state.throwing || {})[0] || '1/10 - 1/17';
+      const week = state.throwing?.[weekKey];
+      const dates = week?.dates || ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'];
+      const tRow = week?.cells?.[String(p.num)];
+
+      const tasks = buildPlayerTasks(p, groupPractice, tRow, dates);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const pastCheckins = getCheckins()[String(p.num)] || [];
+
+      const throwingHtml = tRow
+        ? `<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>${dates.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody><tr>${
+            dates.map(d => {
+              const v = String(tRow[d] || 'off').toLowerCase().replace(/\s+/g, '_');
+              return `<td><span class="cell-badge t-${v}">${v.replace('_', ' ')}</span></td>`;
+            }).join('')
+          }</tr></tbody></table></div>`
+        : '<p style="color:var(--muted);">Position Player — Check Coach Board for daily throwing &amp; hitting rotations.</p>';
+
+      const lifts = getPlayerLifts()[String(p.num)] || [];
+
+      document.getElementById('playerDetail').innerHTML = `
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+          <div style="color:var(--muted);font-size:0.9rem;">
+            Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong> · Hometown: ${p.hometown || '—'} · Prev: ${p.prevSchool || '—'}
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
+          <div style="margin-bottom:10px;">
+            <label style="font-size:0.85rem;font-weight:700;">Date: </label>
+            <input id="checkinDate" type="date" value="${todayIso}" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;" />
+          </div>
+          <div class="task-list" id="taskList">
+            ${tasks.map((t, idx) => `
+              <label class="task-row" id="taskRow-${idx}">
+                <input type="checkbox" class="task-check" value="${t.replace(/"/g, '&quot;')}" onchange="document.getElementById('taskRow-${idx}').classList.toggle('done', this.checked)" />
+                <span>${t}</span>
+              </label>
+            `).join('')}
+          </div>
+          <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Feedback for Coach (arm feel, energy, soreness, notes):</label>
+          <textarea id="playerFeedback" class="feedback-box" placeholder="Type your feedback here…"></textarea>
+          <div>
+            <button id="submitCheckinBtn" class="btn btn-crimson" type="button">Submit Completed Workload &amp; Feedback</button>
+            <span id="checkinStatus" class="status-note"></span>
+          </div>
+          ${pastCheckins.length ? `
+            <div style="margin-top:14px;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions (Saved on This Device)</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Feedback</th></tr></thead>
+                  <tbody>${pastCheckins.slice(0, 5).map(c => `<tr><td>${c.date}</td><td>${c.completedTasks.length} task(s)</td><td style="white-space:normal;">${c.feedback || '—'}</td></tr>`).join('')}</tbody>
+                </table>
+              </div>
+            </div>` : ''}
+        </div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 8px;">Throwing Schedule (${weekKey})</h3>
+          ${throwingHtml}
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log</h3>
+          <form id="liftForm" class="lift-form">
+            <input name="exercise" placeholder="Exercise" required />
+            <input name="date" type="date" value="${todayIso}" required />
+            <input name="sets" placeholder="Sets" />
+            <input name="reps" placeholder="Reps" />
+            <input name="weight" placeholder="Weight (lbs)" />
+            <button class="btn btn-crimson" type="submit">Add Log</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight</th></tr></thead>
+              <tbody>${lifts.length ? lifts.map(l => `<tr><td>${l.exercise}</td><td>${l.date}</td><td>${l.sets || ''}</td><td>${l.reps || ''}</td><td>${l.weight || ''}</td></tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted);">No lift logs saved yet.</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('submitCheckinBtn').addEventListener('click', async () => {
+        const statusEl = document.getElementById('checkinStatus');
+        const btn = document.getElementById('submitCheckinBtn');
+        const checked = Array.from(document.querySelectorAll('.task-check:checked')).map(cb => cb.value);
+        const feedback = document.getElementById('playerFeedback').value.trim();
+        const date = document.getElementById('checkinDate').value || todayIso;
+
+        if (!checked.length && !feedback) {
+          statusEl.className = 'status-note status-warn';
+          statusEl.textContent = 'Check at least one task or type feedback first.';
+          return;
+        }
+
+        const payload = {
+          date,
+          playerNum: p.num,
+          playerName: `${p.first} ${p.last}`,
+          groupId: p.groupId,
+          completedTasks: checked,
+          feedback
+        };
+
+        btn.disabled = true;
+        statusEl.className = 'status-note';
+        statusEl.textContent = 'Sending to Coach…';
+
+        saveCheckinLocal(p.num, payload);
+
+        try {
+          await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          statusEl.className = 'status-note status-ok';
+          statusEl.textContent = 'Saved! Sent to your Coach Sheet.';
+          document.getElementById('playerFeedback').value = '';
+          setTimeout(renderPlayerHub, 900);
+        } catch (err) {
+          statusEl.className = 'status-note status-warn';
+          statusEl.textContent = 'Saved locally (sheet sync offline).';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('liftForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        savePlayerLift(p.num, {
+          exercise: fd.get('exercise'),
+          date: fd.get('date'),
+          sets: fd.get('sets'),
+          reps: fd.get('reps'),
+          weight: fd.get('weight')
+        });
+        renderPlayerHub();
+      });
+    }
+
+    function openPlayer(num) {
+      selectedPlayerNum = Number(num);
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'player'));
+      document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-player'));
+      renderPlayerHub();
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderRoster();
+      renderGroups();
+      renderPractice();
+      renderThrowing();
+      renderPlayerHub();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${target}`));
+      });
+    });
+
+    document.getElementById('rosterSearch').addEventListener('input', renderRoster);
+    document.getElementById('rosterGroupFilter').addEventListener('change', renderRoster);
+    document.getElementById('playerHubSearch').addEventListener('input', renderPlayerHub);
+    document.getElementById('refreshBtn').addEventListener('click', loadFromSheet);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nmjc-baseball-hub-2027.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('modeBtn').addEventListener('click', () => {
+      isCoachView = !isCoachView;
+      document.getElementById('modeBtn').textContent = isCoachView ? 'View: Coach' : 'View: Player';
+      document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
+    });
+
+    renderAll();
+    loadFromSheet();
+  </script>
+</body>
+</html>
