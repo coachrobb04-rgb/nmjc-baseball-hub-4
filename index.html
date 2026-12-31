@@ -653,10 +653,15 @@
         const timeStr = formatPracticeTime(item.time);
         tasks.push(`${item.day}${timeStr ? ' ' + timeStr : ''}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
       });
-      if (hasThrowingMatrix && tRow) {
-        const firstDay = dates[0];
-        const v = String(tRow[firstDay] || 'off').replace('_', ' ');
-        tasks.push(`Throwing Plan (${firstDay}): ${v.toUpperCase()}`);
+      if (hasThrowingMatrix) {
+        tasks.push('Armored Heat');
+        if (tRow) {
+          const firstDay = dates[0];
+          const v = String(tRow[firstDay] || 'off').replace('_', ' ');
+          tasks.push(`Throwing Plan (${firstDay}): ${v.toUpperCase()}`);
+        } else {
+          tasks.push('Daily Throwing / Catch Play Progression');
+        }
       } else {
         tasks.push('Daily Position Catch Play / Defensive Work');
       }
