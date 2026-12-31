@@ -159,12 +159,6 @@
       background: #fff;
       font-weight: 600;
     }
-    .player-picker input {
-      flex: 0 1 240px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
     .task-row {
@@ -212,11 +206,11 @@
   </header>
 
   <main class="container">
-    <nav class="nav-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="roster" data-coach-only="true" type="button">Roster</button>
+    <nav id="coachNavTabs" class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="roster" type="button">Roster</button>
       <button class="tab-btn" data-tab="groups" type="button">Groups (1–6)</button>
       <button class="tab-btn" data-tab="practice" type="button">Practice Plan</button>
-      <button class="tab-btn" data-tab="throwing" data-arm-tab="true" type="button">Throwing Matrix (1/10–1/17)</button>
+      <button class="tab-btn" data-tab="throwing" type="button">Throwing Matrix (1/10–1/17)</button>
       <button class="tab-btn" data-tab="player" type="button">Player Hub</button>
     </nav>
 
@@ -272,11 +266,9 @@
     </section>
 
     <section id="tab-player" class="card hidden">
-      <h2>Player Hub</h2>
       <div class="player-picker">
         <label for="playerSelect" style="font-weight:700;">Select Player:</label>
         <select id="playerSelect" aria-label="Select Player"></select>
-        <input id="playerHubSearch" type="search" placeholder="Filter dropdown by name or #…" />
       </div>
       <div id="playerDetail"></div>
     </section>
@@ -374,7 +366,7 @@
     };
 
     let state = structuredClone(FALLBACK_DATA);
-    let selectedPlayerNum = 2;
+    let selectedPlayerNum = null;
     let isCoachView = true;
 
     function setSyncStatus(mode, text) {
@@ -394,27 +386,16 @@
     }
 
     function applyViewMode() {
-      const roster = state.roster || [];
-      const currentPlayer = roster.find(p => Number(p.num) === Number(selectedPlayerNum)) || roster[0];
-      const showThrowingInPlayerView = isThrowingEligiblePlayer(currentPlayer);
-
       document.getElementById('modeBtn').textContent = isCoachView ? 'View: Coach' : 'View: Player';
       document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
+      document.getElementById('coachNavTabs').classList.toggle('hidden', !isCoachView);
 
-      document.querySelectorAll('[data-coach-only="true"]').forEach(el => {
-        el.classList.toggle('hidden', !isCoachView);
-      });
-
-      document.querySelectorAll('[data-arm-tab="true"]').forEach(el => {
-        const shouldShow = isCoachView || showThrowingInPlayerView;
-        el.classList.toggle('hidden', !shouldShow);
-      });
-
-      const activeTab = document.querySelector('.tab-btn.active');
-      const activeName = activeTab ? activeTab.dataset.tab : '';
-      if (!isCoachView && (activeName === 'roster' || (activeName === 'throwing' && !showThrowingInPlayerView))) {
+      if (!isCoachView) {
         selectTab('player');
         renderPlayerHub();
+      } else {
+        const activeTab = document.querySelector('.tab-btn.active');
+        selectTab(activeTab ? activeTab.dataset.tab : 'roster');
       }
     }
 
@@ -457,11 +438,13 @@
       filterEl.innerHTML = '<option value="">All Groups</option>' + (state.groups || []).map(g => `<option value="${g.id}">${g.name}</option>`).join('');
       filterEl.value = cur;
       const q = document.getElementById('rosterSearch').value.trim().toLowerCase();
-      const rows = (state.roster || []).filter(p => {
-        const okG = !cur || String(p.groupId) === cur;
-        const hay = `${p.num} ${p.first} ${p.last} ${p.pos} ${p.classYear} ${p.hometown} ${p.prevSchool}`.toLowerCase();
-        return okG && (!q || hay.includes(q));
-      });
+      const rows = [...(state.roster || [])]
+        .sort((a, b) => Number(a.num) - Number(b.num))
+        .filter(p => {
+          const okG = !cur || String(p.groupId) === cur;
+          const hay = `${p.num} ${p.first} ${p.last} ${p.pos} ${p.classYear} ${p.hometown} ${p.prevSchool}`.toLowerCase();
+          return okG && (!q || hay.includes(q));
+        });
       document.getElementById('rosterBody').innerHTML = rows.map(p => `<tr>
         <td><strong>#${p.num}</strong></td>
         <td><button class="btn" style="padding:2px 6px;background:none;color:var(--crimson);text-decoration:underline;" onclick="openPlayer(${p.num})">${p.last}, ${p.first}</button></td>
@@ -471,7 +454,7 @@
     }
 
     function renderGroups() {
-      const roster = state.roster || [];
+      const roster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       document.getElementById('groupsGrid').innerHTML = (state.groups || []).map(g => {
         const members = roster.filter(p => String(p.groupId) === String(g.id));
         return `<div class="group-card">
@@ -549,26 +532,21 @@
     }
 
     function renderPlayerHub() {
-      const q = document.getElementById('playerHubSearch').value.trim().toLowerCase();
-      const allRoster = [...(state.roster || [])].sort((a, b) =>
-        `${a.last} ${a.first}`.localeCompare(`${b.last} ${b.first}`)
-      );
-      const filtered = allRoster.filter(p => !q || `${p.num} ${p.first} ${p.last} ${p.pos}`.toLowerCase().includes(q));
-      const dropdownItems = filtered.length ? filtered : allRoster;
-
-      if (!dropdownItems.some(p => Number(p.num) === Number(selectedPlayerNum)) && dropdownItems.length) {
-        selectedPlayerNum = dropdownItems[0].num;
-      }
-
+      const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const selectEl = document.getElementById('playerSelect');
-      selectEl.innerHTML = dropdownItems.map(p =>
+      const placeholderOption = '<option value="">-- Choose Your Jersey # &amp; Name --</option>';
+      const optionsHtml = sortedRoster.map(p =>
         `<option value="${p.num}" ${Number(p.num) === Number(selectedPlayerNum) ? 'selected' : ''}>#${p.num} — ${p.last}, ${p.first} (${p.pos})</option>`
       ).join('');
+      selectEl.innerHTML = placeholderOption + optionsHtml;
 
-      const p = allRoster.find(i => Number(i.num) === Number(selectedPlayerNum)) || allRoster[0];
-      if (!p) return;
+      const detailEl = document.getElementById('playerDetail');
+      const p = sortedRoster.find(i => Number(i.num) === Number(selectedPlayerNum));
 
-      applyViewMode();
+      if (!p) {
+        detailEl.innerHTML = '';
+        return;
+      }
 
       const gMap = groupMap();
       const g = gMap[p.groupId];
@@ -599,7 +577,7 @@
 
       const lifts = getPlayerLifts()[String(p.num)] || [];
 
-      document.getElementById('playerDetail').innerHTML = `
+      detailEl.innerHTML = `
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
           <div style="color:var(--muted);font-size:0.9rem;">
@@ -723,8 +701,8 @@
 
     function openPlayer(num) {
       selectedPlayerNum = Number(num);
-      selectTab('player');
-      renderPlayerHub();
+      isCoachView = false;
+      applyViewMode();
     }
 
     function renderAll() {
@@ -744,9 +722,8 @@
 
     document.getElementById('rosterSearch').addEventListener('input', renderRoster);
     document.getElementById('rosterGroupFilter').addEventListener('change', renderRoster);
-    document.getElementById('playerHubSearch').addEventListener('input', renderPlayerHub);
     document.getElementById('playerSelect').addEventListener('change', e => {
-      selectedPlayerNum = Number(e.target.value);
+      selectedPlayerNum = e.target.value ? Number(e.target.value) : null;
       renderPlayerHub();
     });
     document.getElementById('refreshBtn').addEventListener('click', loadFromSheet);
@@ -763,6 +740,9 @@
 
     document.getElementById('modeBtn').addEventListener('click', () => {
       isCoachView = !isCoachView;
+      if (!isCoachView) {
+        selectedPlayerNum = null;
+      }
       applyViewMode();
     });
 
