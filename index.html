@@ -90,6 +90,19 @@
 
     .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 4px solid var(--turquoise); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi .val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+
     .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
     .tab-btn {
@@ -97,18 +110,6 @@
       border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active { background: var(--crimson); color: #fff; border-color: var(--crimson); }
-
-    .grid-kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px; margin-bottom: 18px;
-    }
-
-    .kpi {
-      background: var(--card); border: 1px solid var(--border);
-      border-top: 4px solid var(--turquoise); border-radius: 12px; padding: 14px 16px;
-    }
-    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .kpi .value { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -212,15 +213,15 @@
   </header>
 
   <main class="container">
-    <div class="grid-kpis">
-      <div class="kpi"><div class="label">Active Roster</div><div id="kpiRoster" class="value">37</div></div>
-      <div class="kpi"><div class="label">Practice Groups</div><div id="kpiGroups" class="value">6</div></div>
-      <div class="kpi"><div class="label">Pitchers &amp; Two-Way</div><div id="kpiArms" class="value">20</div></div>
-      <div class="kpi"><div class="label">Two-Way (Group 6)</div><div id="kpiTwoWay" class="value">4</div></div>
-    </div>
+    <section class="grid-kpis">
+      <div class="kpi"><div class="label">Active Roster</div><div class="val" id="kpiRoster">37</div></div>
+      <div class="kpi"><div class="label">Practice Groups</div><div class="val" id="kpiGroups">6</div></div>
+      <div class="kpi"><div class="label">Pitchers &amp; Two-Way</div><div class="val" id="kpiArms">20</div></div>
+      <div class="kpi"><div class="label">Two-Way (Group 6)</div><div class="val" id="kpiTwoWay">4</div></div>
+    </section>
 
     <nav class="nav-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="roster" type="button">Roster</button>
+      <button class="tab-btn active" data-tab="roster" data-coach-only="true" type="button">Roster</button>
       <button class="tab-btn" data-tab="groups" type="button">Groups (1–6)</button>
       <button class="tab-btn" data-tab="practice" type="button">Practice Plan</button>
       <button class="tab-btn" data-tab="throwing" type="button">Throwing Matrix (1/10–1/17)</button>
@@ -292,9 +293,9 @@
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
-    const CACHE_KEY = 'nmjc_thunderbirds_hub_v7_sheet_cache';
-    const LIFTS_KEY = 'nmjc_thunderbirds_hub_v7_lifts';
-    const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v7_checkins';
+    const CACHE_KEY = 'nmjc_thunderbirds_hub_v8_sheet_cache';
+    const LIFTS_KEY = 'nmjc_thunderbirds_hub_v8_lifts';
+    const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v8_checkins';
 
     const FALLBACK_DATA = {
       groups: [
@@ -390,6 +391,29 @@
       document.getElementById('syncText').textContent = text;
     }
 
+    function selectTab(target) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+      document.querySelectorAll('main > section').forEach(s => {
+        if (s.classList.contains('grid-kpis')) return;
+        s.classList.toggle('hidden', s.id !== `tab-${target}`);
+      });
+    }
+
+    function applyViewMode() {
+      document.getElementById('modeBtn').textContent = isCoachView ? 'View: Coach' : 'View: Player';
+      document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
+
+      document.querySelectorAll('[data-coach-only="true"]').forEach(el => {
+        el.classList.toggle('hidden', !isCoachView);
+      });
+
+      const activeTab = document.querySelector('.tab-btn.active');
+      if (!isCoachView && activeTab && activeTab.dataset.tab === 'roster') {
+        selectTab('player');
+        renderPlayerHub();
+      }
+    }
+
     async function loadFromSheet() {
       setSyncStatus('', 'Syncing sheet…');
       try {
@@ -424,10 +448,12 @@
 
     function renderKPIs() {
       const roster = state.roster || [];
+      const arms = roster.filter(p => /RHP|LHP/i.test(String(p.pos || '')) || String(p.groupId) === 'g6');
+      const twoWay = roster.filter(p => String(p.groupId) === 'g6');
       document.getElementById('kpiRoster').textContent = roster.length;
       document.getElementById('kpiGroups').textContent = (state.groups || []).length;
-      document.getElementById('kpiArms').textContent = roster.filter(p => /RHP|LHP/i.test(String(p.pos || ''))).length;
-      document.getElementById('kpiTwoWay').textContent = roster.filter(p => String(p.groupId) === 'g6').length;
+      document.getElementById('kpiArms').textContent = arms.length;
+      document.getElementById('kpiTwoWay').textContent = twoWay.length;
     }
 
     function renderRoster() {
@@ -693,8 +719,7 @@
 
     function openPlayer(num) {
       selectedPlayerNum = Number(num);
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'player'));
-      document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-player'));
+      selectTab('player');
       renderPlayerHub();
     }
 
@@ -705,13 +730,12 @@
       renderPractice();
       renderThrowing();
       renderPlayerHub();
+      applyViewMode();
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${target}`));
+        selectTab(btn.dataset.tab);
       });
     });
 
@@ -732,8 +756,7 @@
 
     document.getElementById('modeBtn').addEventListener('click', () => {
       isCoachView = !isCoachView;
-      document.getElementById('modeBtn').textContent = isCoachView ? 'View: Coach' : 'View: Player';
-      document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
+      applyViewMode();
     });
 
     renderAll();
