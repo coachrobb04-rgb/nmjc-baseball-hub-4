@@ -82,10 +82,12 @@
     .btn {
       border: none; border-radius: 8px; padding: 8px 13px;
       cursor: pointer; font-weight: 600; font-size: 0.88rem;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn-gold { background: var(--gold); color: #16202a; }
     .btn-turquoise { background: var(--turquoise); color: #fff; }
     .btn-crimson { background: var(--crimson); color: #fff; }
+    .btn-dark { background: #16202a; color: #fff; }
     .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
 
     .btn-armored-heat {
@@ -310,6 +312,39 @@
       margin: 8px 0 14px;
     }
 
+    .video-box {
+      border: 1px solid var(--border);
+      background: #f9fbfc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 12px 0 14px;
+    }
+    .video-box__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .video-box__title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .video-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .video-box__hint {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
     .task-row {
       display: flex; align-items: flex-start; gap: 10px;
@@ -460,6 +495,7 @@
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
+    const VIDEO_DRIVE_FOLDER_URL = 'https://drive.google.com/'; // Replace with your shared NMJC Pitching Videos Drive folder URL
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v8_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v8_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v8_checkins';
@@ -564,6 +600,18 @@
         return 'https://play.google.com/store/apps/details?id=com.trainerize.armoredheat';
       }
       return 'https://armoredheatapp.com/';
+    }
+
+    function escapeAttr(val) {
+      return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function isSafeHttpUrl(url) {
+      return /^https?:\/\/[^\s]+$/i.test(String(url || '').trim());
     }
 
     function setSyncStatus(mode, text) {
@@ -709,7 +757,7 @@
       }
 
       const optionsHtml = '<option value="">All Scheduled Days</option>' +
-        days.map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('');
+        days.map(d => `<option value="${escapeAttr(d)}">${d}</option>`).join('');
 
       const playerSel = document.getElementById('playerPracticeDaySelect');
       const coachSel = document.getElementById('coachPracticeDayFilter');
@@ -850,6 +898,21 @@
           </div>`
         : '';
 
+      const videoLinkSectionHtml = hasThrowingMatrix
+        ? `<div class="video-box">
+            <div class="video-box__head">
+              <label for="playerVideoUrl" class="video-box__title">Bullpen / Mechanics Video Link</label>
+              <a href="${escapeAttr(VIDEO_DRIVE_FOLDER_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-dark">
+                Open Pitching Drive Folder
+              </a>
+            </div>
+            <input id="playerVideoUrl" type="url" placeholder="Paste Google Drive, YouTube, or iCloud video link…" />
+            <div class="video-box__hint">
+              Upload full-length phone videos to the team Drive folder first, then paste the share link here so it logs with your check-off.
+            </div>
+          </div>`
+        : '';
+
       const throwingSectionHtml = hasThrowingMatrix
         ? `<div class="card" style="margin-bottom:12px;">
             <h3 style="margin:0 0 8px;">Throwing Schedule (${weekKey})</h3>
@@ -884,11 +947,12 @@
           <div class="task-list" id="taskList">
             ${tasks.map((t, idx) => `
               <label class="task-row" id="taskRow-${idx}">
-                <input type="checkbox" class="task-check" value="${t.replace(/"/g, '&quot;')}" onchange="document.getElementById('taskRow-${idx}').classList.toggle('done', this.checked)" />
+                <input type="checkbox" class="task-check" value="${escapeAttr(t)}" onchange="document.getElementById('taskRow-${idx}').classList.toggle('done', this.checked)" />
                 <span>${t}</span>
               </label>
             `).join('')}
           </div>
+          ${videoLinkSectionHtml}
           <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Feedback for Coach (arm feel, energy, soreness, notes):</label>
           <textarea id="playerFeedback" class="feedback-box" placeholder="Type your feedback here…"></textarea>
           <div>
@@ -900,8 +964,13 @@
               <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions (Saved on This Device)</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Feedback</th></tr></thead>
-                  <tbody>${pastCheckins.slice(0, 5).map(c => `<tr><td>${c.date}</td><td>${c.completedTasks.length} task(s)</td><td style="white-space:normal;">${c.feedback || '—'}</td></tr>`).join('')}</tbody>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Video</th><th>Feedback</th></tr></thead>
+                  <tbody>${pastCheckins.slice(0, 5).map(c => `<tr>
+                    <td>${c.date}</td>
+                    <td>${c.completedTasks.length} task(s)</td>
+                    <td>${isSafeHttpUrl(c.videoUrl) ? `<a href="${escapeAttr(c.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch Video</a>` : (c.videoUrl ? escapeAttr(c.videoUrl) : '—')}</td>
+                    <td style="white-space:normal;">${c.feedback || '—'}</td>
+                  </tr>`).join('')}</tbody>
                 </table>
               </div>
             </div>` : ''}
@@ -932,12 +1001,14 @@
         const statusEl = document.getElementById('checkinStatus');
         const btn = document.getElementById('submitCheckinBtn');
         const checked = Array.from(document.querySelectorAll('.task-check:checked')).map(cb => cb.value);
+        const videoInput = document.getElementById('playerVideoUrl');
+        const videoUrl = videoInput ? videoInput.value.trim() : '';
         const feedback = document.getElementById('playerFeedback').value.trim();
         const date = document.getElementById('checkinDate').value || todayIso;
 
-        if (!checked.length && !feedback) {
+        if (!checked.length && !feedback && !videoUrl) {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Check at least one task or type feedback first.';
+          statusEl.textContent = 'Check a task, paste a video link, or type feedback first.';
           return;
         }
 
@@ -947,6 +1018,7 @@
           playerName: `${p.first} ${p.last}`,
           groupId: p.groupId,
           completedTasks: checked,
+          videoUrl,
           feedback
         };
 
@@ -966,6 +1038,7 @@
           statusEl.className = 'status-note status-ok';
           statusEl.textContent = 'Saved! Sent to your Coach Sheet.';
           document.getElementById('playerFeedback').value = '';
+          if (videoInput) videoInput.value = '';
           setTimeout(renderPlayerHub, 900);
         } catch (err) {
           statusEl.className = 'status-note status-warn';
