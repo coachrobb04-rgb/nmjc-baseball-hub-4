@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>T-Birds Central</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
   <style>
     :root {
       --crimson: #b81d24;
@@ -57,8 +60,15 @@
       display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff;
     }
 
-    .brand h1 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
-    .brand p { margin: 3px 0 0; font-size: 0.88rem; color: #ffe9a8; }
+    .brand h1 {
+      margin: 0;
+      font-family: "Pacifico", "Brush Script MT", "Segoe Script", cursive;
+      font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
 
     .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
@@ -500,10 +510,7 @@
   <header>
     <div class="brand">
       <div class="badge">NMJC</div>
-      <div>
-        <h1>T-Birds Central</h1>
-        <p>Spring 2027 Roster, Groups, Practice Plans, Throwing Matrix (1/10–1/17) &amp; Player Check-Offs</p>
-      </div>
+      <h1>T-Birds Central</h1>
     </div>
     <div class="header-controls">
       <div class="sync-pill">
