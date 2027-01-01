@@ -555,6 +555,42 @@
     .task-row.done { background: #eefbf3; border-color: #86efac; }
     .task-row.done span { text-decoration: line-through; color: #166534; }
 
+    .throw-log-box {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--turquoise);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      margin: 10px 0 14px;
+    }
+    .throw-log-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .throw-log-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .throw-log-field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .throw-log-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
     textarea.feedback-box {
       width: 100%; min-height: 90px; padding: 10px 12px;
       border: 1px solid var(--border); border-radius: 10px; resize: vertical; margin-bottom: 10px;
@@ -1192,7 +1228,7 @@
       return bests;
     }
 
-    function buildPlayerTasks(player, groupPractice, tRow, dates, activeDay, hasThrowingMatrix) {
+    function buildPlayerTasks(player, groupPractice, hasThrowingMatrix) {
       const tasks = [];
       groupPractice.forEach(item => {
         const timeStr = formatPracticeTime(item.time);
@@ -1201,13 +1237,6 @@
       });
       if (hasThrowingMatrix) {
         tasks.push('Armored Heat');
-        if (tRow) {
-          const dayKey = activeDay || dates[0];
-          const v = formatThrowingLabel(tRow[dayKey]);
-          tasks.push(`Throwing Plan (${dayKey}): ${v.toUpperCase()}`);
-        } else {
-          tasks.push('Daily Throwing / Catch Play Progression');
-        }
       } else {
         tasks.push('Daily Position Catch Play / Defensive Work');
       }
@@ -1293,7 +1322,7 @@
       const tRow = hasThrowingMatrix ? cells[String(p.num)] : null;
       const activeDay = selectedThrowingDay || dates[0];
 
-      const tasks = buildPlayerTasks(p, groupPractice, tRow, dates, activeDay, hasThrowingMatrix);
+      const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix);
       const todayIso = new Date().toISOString().slice(0, 10);
 
       const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
@@ -1392,6 +1421,33 @@
         }
       }
 
+      const assignedLabel = tRow ? formatThrowingLabel(tRow[activeDay]).toUpperCase() : 'THROWING';
+      const throwingLogSectionHtml = hasThrowingMatrix ? `
+        <div class="throw-log-box" id="throwingLogBox">
+          <div class="throw-log-head">
+            <div>
+              <strong style="font-size:0.95rem;">Throwing Log (${escapeHtml(activeDay)} · ${escapeHtml(assignedLabel)})</strong>
+              <div style="color:var(--muted);font-size:0.8rem;">Replaces the throwing check box — enter throws made and fatigue (1–10) before &amp; after.</div>
+            </div>
+            <span class="group-pill" id="throwingLogBadge">Pending</span>
+          </div>
+          <div class="throw-log-grid">
+            <div class="throw-log-field">
+              <label for="throwsCountInput">Pitches / Throws Made</label>
+              <input id="throwsCountInput" type="number" min="0" step="1" placeholder="e.g., 45" oninput="syncThrowingLogBadge()" />
+            </div>
+            <div class="throw-log-field">
+              <label for="fatigueBeforeInput">Fatigue Before (1–10)</label>
+              <input id="fatigueBeforeInput" type="number" min="1" max="10" step="1" placeholder="1 = fresh, 10 = gassed" oninput="syncThrowingLogBadge()" />
+            </div>
+            <div class="throw-log-field">
+              <label for="fatigueAfterInput">Fatigue After (1–10)</label>
+              <input id="fatigueAfterInput" type="number" min="1" max="10" step="1" placeholder="1 = fresh, 10 = gassed" oninput="syncThrowingLogBadge()" />
+            </div>
+          </div>
+        </div>
+      ` : '';
+
       const workloadSectionHtml = `
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
@@ -1408,6 +1464,7 @@
               </label>
             `).join('')}
           </div>
+          ${throwingLogSectionHtml}
           <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Feedback for Coach (arm feel, energy, soreness, notes):</label>
           <textarea id="playerFeedback" class="feedback-box" placeholder="Type your feedback here…"></textarea>
           <div>
@@ -1419,12 +1476,19 @@
               <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Feedback</th></tr></thead>
-                  <tbody>${pastCheckins.slice(0, 5).map(c => `<tr>
-                    <td>${escapeAttr(c.date || '')}</td>
-                    <td>${(c.completedTasks || []).length} task(s)</td>
-                    <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
-                  </tr>`).join('')}</tbody>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Feedback</th></tr></thead>
+                  <tbody>${pastCheckins.slice(0, 5).map(c => {
+                    const tl = c.throwingLog;
+                    const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '')
+                      ? `${escapeAttr(tl.date || '')}: ${escapeAttr(tl.throwsCount || 0)} throws (pre ${escapeAttr(tl.fatigueBefore || '—')} / post ${escapeAttr(tl.fatigueAfter || '—')})`
+                      : '—';
+                    return `<tr>
+                      <td>${escapeAttr(c.date || '')}</td>
+                      <td>${(c.completedTasks || []).length} task(s)</td>
+                      <td>${tlText}</td>
+                      <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
+                    </tr>`;
+                  }).join('')}</tbody>
                 </table>
               </div>
             </div>` : ''}
@@ -1533,10 +1597,30 @@
         const feedback = document.getElementById('playerFeedback').value.trim();
         const date = document.getElementById('checkinDate').value || todayIso;
 
-        if (!checked.length && !feedback) {
+        const throwsVal = (document.getElementById('throwsCountInput')?.value || '').trim();
+        const preVal = (document.getElementById('fatigueBeforeInput')?.value || '').trim();
+        const postVal = (document.getElementById('fatigueAfterInput')?.value || '').trim();
+        const hasThrowingLog = hasThrowingMatrix && (throwsVal !== '' || preVal !== '' || postVal !== '');
+
+        if (!checked.length && !hasThrowingLog && !feedback) {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Check a task or type feedback first.';
+          statusEl.textContent = 'Check a task, log your throws/fatigue, or type feedback first.';
           return;
+        }
+
+        const completedTasks = [...checked];
+        const throwingLog = hasThrowingMatrix ? {
+          date: activeDay,
+          assignment: tRow ? formatThrowingLabel(tRow[activeDay]) : 'throwing',
+          throwsCount: throwsVal,
+          fatigueBefore: preVal,
+          fatigueAfter: postVal
+        } : null;
+
+        if (hasThrowingLog) {
+          completedTasks.push(
+            `Throwing Log (${activeDay}): ${throwsVal || 0} throws · Fatigue ${preVal || '—'} -> ${postVal || '—'}`
+          );
         }
 
         const stamp = new Date().toISOString();
@@ -1546,7 +1630,8 @@
           playerNum: p.num,
           playerName: `${p.first} ${p.last}`,
           groupId: p.groupId,
-          completedTasks: checked,
+          completedTasks,
+          throwingLog,
           feedback
         };
 
@@ -1596,6 +1681,19 @@
             : `Saved locally (${res.error})`;
         }
       });
+    }
+
+    function syncThrowingLogBadge() {
+      const badge = document.getElementById('throwingLogBadge');
+      const box = document.getElementById('throwingLogBox');
+      if (!badge || !box) return;
+      const throwsVal = (document.getElementById('throwsCountInput')?.value || '').trim();
+      const preVal = (document.getElementById('fatigueBeforeInput')?.value || '').trim();
+      const postVal = (document.getElementById('fatigueAfterInput')?.value || '').trim();
+      const filled = Boolean(throwsVal || preVal || postVal);
+      badge.textContent = filled ? 'Logged' : 'Pending';
+      box.style.background = filled ? '#eefbf3' : '#f8fafc';
+      box.style.borderLeftColor = filled ? '#16a34a' : 'var(--turquoise)';
     }
 
     function openPlayer(num) {
