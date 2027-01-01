@@ -1392,16 +1392,7 @@
         }
       }
 
-      detailEl.innerHTML = `
-        <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
-          <div style="color:var(--muted);font-size:0.9rem;">
-            Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong> · Hometown: ${p.hometown || '—'} · Prev: ${p.prevSchool || '—'}
-          </div>
-        </div>
-
-        ${coachRefSectionHtml}
-
+      const workloadSectionHtml = `
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
           ${armoredHeatButtonHtml}
@@ -1438,8 +1429,21 @@
               </div>
             </div>` : ''}
         </div>
+      `;
+
+      detailEl.innerHTML = `
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+          <div style="color:var(--muted);font-size:0.9rem;">
+            Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong> · Hometown: ${p.hometown || '—'} · Prev: ${p.prevSchool || '—'}
+          </div>
+        </div>
+
+        ${coachRefSectionHtml}
 
         ${throwingSectionHtml}
+
+        ${workloadSectionHtml}
 
         <div class="card">
           <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log (Vitruve VBT)</h3>
