@@ -103,14 +103,40 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 14px;
     }
     .player-landing-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
     }
+    .calendar-dropdown-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+    }
+    .calendar-dropdown-wrap label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .calendar-dropdown-wrap select {
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+      min-width: 165px;
+    }
+
     .player-practice-panel {
       border: 1px solid var(--border);
       border-left: 5px solid var(--turquoise);
@@ -119,8 +145,16 @@
       padding: 14px 16px;
       margin-bottom: 16px;
     }
+    .player-practice-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
     .player-practice-panel h3 {
-      margin: 0 0 10px;
+      margin: 0;
       font-size: 1rem;
       color: var(--ink);
     }
@@ -320,9 +354,12 @@
 
     <section id="tab-practice" class="card hidden">
       <h2>Practice Schedule</h2>
+      <div class="toolbar">
+        <select id="coachPracticeDayFilter"><option value="">All Scheduled Days</option></select>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Day</th><th>Time</th><th>Session</th><th>Group</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Day / Date</th><th>Time</th><th>Session</th><th>Group</th><th>Notes</th></tr></thead>
           <tbody id="practiceBody"></tbody>
         </table>
       </div>
@@ -350,14 +387,20 @@
       <div id="playerLandingBar" class="player-landing-bar">
         <div class="player-landing-tabs" role="tablist" aria-label="Player View Sections">
           <button id="playerPracticeTabBtn" class="tab-btn" type="button" aria-expanded="false">Practice Plan</button>
+          <div class="calendar-dropdown-wrap">
+            <label for="playerPracticeDaySelect">Practice Date:</label>
+            <select id="playerPracticeDaySelect" aria-label="Select Practice Date"></select>
+          </div>
         </div>
       </div>
 
       <div id="playerPracticePanel" class="player-practice-panel hidden">
-        <h3>Team Practice Schedule</h3>
+        <div class="player-practice-panel-head">
+          <h3 id="playerPracticeHeading">Team Practice Schedule</h3>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Day</th><th>Time</th><th>Session</th><th>Group</th><th>Notes</th></tr></thead>
+            <thead><tr><th>Day / Date</th><th>Time</th><th>Session</th><th>Group</th><th>Notes</th></tr></thead>
             <tbody id="playerPracticeBody"></tbody>
           </table>
         </div>
@@ -475,6 +518,7 @@
     let selectedPlayerNum = null;
     let isCoachView = true;
     let playerPracticeOpen = false;
+    let selectedPracticeDay = '';
 
     function setSyncStatus(mode, text) {
       document.getElementById('syncDot').className = 'dot ' + (mode || '');
@@ -490,6 +534,23 @@
       const suffix = h >= 12 ? 'PM' : 'AM';
       h = h % 12 || 12;
       return `${h}:${m} ${suffix}`;
+    }
+
+    function getPracticeDayKey(item) {
+      return String(item.date || item.day || '').trim();
+    }
+
+    function getUniquePracticeDays() {
+      const seen = new Set();
+      const days = [];
+      (state.practice || []).forEach(item => {
+        const key = getPracticeDayKey(item);
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          days.push(key);
+        }
+      });
+      return days;
     }
 
     function isThrowingEligiblePlayer(player) {
@@ -595,15 +656,46 @@
       }).join('');
     }
 
+    function populatePracticeDayDropdowns() {
+      const days = getUniquePracticeDays();
+      if (selectedPracticeDay && !days.includes(selectedPracticeDay)) {
+        selectedPracticeDay = '';
+      }
+
+      const optionsHtml = '<option value="">All Scheduled Days</option>' +
+        days.map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('');
+
+      const playerSel = document.getElementById('playerPracticeDaySelect');
+      const coachSel = document.getElementById('coachPracticeDayFilter');
+      playerSel.innerHTML = optionsHtml;
+      coachSel.innerHTML = optionsHtml;
+      playerSel.value = selectedPracticeDay;
+      coachSel.value = selectedPracticeDay;
+    }
+
     function renderPractice() {
+      populatePracticeDayDropdowns();
       const gMap = groupMap();
-      const html = (state.practice || []).map(i => `<tr>
-        <td>${i.day}</td><td>${formatPracticeTime(i.time)}</td><td><strong>${i.title}</strong></td>
-        <td><span class="group-pill">${gMap[i.groupId]?.name || i.groupId}</span></td>
-        <td>${i.notes || ''}</td>
-      </tr>`).join('');
-      document.getElementById('practiceBody').innerHTML = html;
-      document.getElementById('playerPracticeBody').innerHTML = html;
+      const allItems = state.practice || [];
+      const filtered = selectedPracticeDay
+        ? allItems.filter(i => getPracticeDayKey(i) === selectedPracticeDay)
+        : allItems;
+
+      const buildRows = rows => rows.length
+        ? rows.map(i => `<tr>
+            <td>${getPracticeDayKey(i)}</td>
+            <td>${formatPracticeTime(i.time)}</td>
+            <td><strong>${i.title}</strong></td>
+            <td><span class="group-pill">${gMap[i.groupId]?.name || i.groupId}</span></td>
+            <td>${i.notes || ''}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" style="color:var(--muted);">No practice sessions scheduled for this date.</td></tr>';
+
+      document.getElementById('practiceBody').innerHTML = buildRows(filtered);
+      document.getElementById('playerPracticeBody').innerHTML = buildRows(filtered);
+      document.getElementById('playerPracticeHeading').textContent = selectedPracticeDay
+        ? `Team Practice Schedule — ${selectedPracticeDay}`
+        : 'Team Practice Schedule — All Days';
     }
 
     function renderThrowing() {
@@ -651,7 +743,8 @@
       const tasks = [];
       groupPractice.forEach(item => {
         const timeStr = formatPracticeTime(item.time);
-        tasks.push(`${item.day}${timeStr ? ' ' + timeStr : ''}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
+        const dayLabel = getPracticeDayKey(item);
+        tasks.push(`${dayLabel}${timeStr ? ' ' + timeStr : ''}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
       });
       if (hasThrowingMatrix) {
         tasks.push('Armored Heat');
@@ -688,7 +781,11 @@
 
       const gMap = groupMap();
       const g = gMap[p.groupId];
-      const groupPractice = (state.practice || []).filter(item => String(item.groupId) === String(p.groupId));
+      const groupPractice = (state.practice || []).filter(item => {
+        const matchGroup = String(item.groupId) === String(p.groupId);
+        const matchDay = !selectedPracticeDay || getPracticeDayKey(item) === selectedPracticeDay;
+        return matchGroup && matchDay;
+      });
       const weekKey = Object.keys(state.throwing || {})[0] || '1/10 - 1/17';
       const week = state.throwing?.[weekKey];
       const dates = week?.dates || ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'];
@@ -861,6 +958,20 @@
     document.getElementById('playerPracticeTabBtn').addEventListener('click', () => {
       playerPracticeOpen = !playerPracticeOpen;
       syncPlayerPracticeDrawer();
+    });
+
+    document.getElementById('playerPracticeDaySelect').addEventListener('change', e => {
+      selectedPracticeDay = e.target.value;
+      playerPracticeOpen = true;
+      syncPlayerPracticeDrawer();
+      renderPractice();
+      if (selectedPlayerNum) renderPlayerHub();
+    });
+
+    document.getElementById('coachPracticeDayFilter').addEventListener('change', e => {
+      selectedPracticeDay = e.target.value;
+      renderPractice();
+      if (selectedPlayerNum) renderPlayerHub();
     });
 
     document.getElementById('rosterSearch').addEventListener('input', renderRoster);
