@@ -62,6 +62,92 @@
 
     .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
+    /* Sideways Scrolling Ticker Banner */
+    .ticker-banner {
+      background: #0f172a;
+      color: #fff;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      min-height: 40px;
+    }
+    .ticker-tag {
+      background: var(--gold);
+      color: #16202a;
+      font-weight: 900;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      z-index: 2;
+      box-shadow: 4px 0 12px rgba(0, 0, 0, 0.35);
+    }
+    .ticker-viewport {
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+      padding: 9px 0;
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker-scroll 26s linear infinite;
+    }
+    .ticker-banner:hover .ticker-track,
+    .ticker-banner:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
+    .ticker-group {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding-right: 28px;
+      white-space: nowrap;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .ticker-sep {
+      color: var(--gold);
+      font-weight: 900;
+    }
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track { animation: none; }
+    }
+
+    .banner-editor {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .banner-editor label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .banner-editor input {
+      flex: 1;
+      min-width: 240px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
     .sync-pill {
       background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -430,7 +516,21 @@
     </div>
   </header>
 
+  <div class="ticker-banner" role="region" aria-label="Team Announcements">
+    <div class="ticker-tag">T-Birds Wire</div>
+    <div class="ticker-viewport">
+      <div id="tickerTrack" class="ticker-track"></div>
+    </div>
+  </div>
+
   <main class="container">
+    <div id="bannerEditor" class="banner-editor">
+      <label for="bannerInput">Banner Message:</label>
+      <input id="bannerInput" type="text" placeholder="Separate items with | (e.g., Field at 1:30 PM | Log VBT lifts | Hydrate)" />
+      <button id="saveBannerBtn" class="btn btn-gold" type="button">Save Banner</button>
+      <span id="bannerStatus" class="status-note" style="margin-left:0;"></span>
+    </div>
+
     <nav id="coachNavTabs" class="nav-tabs" role="tablist">
       <button class="tab-btn active" data-tab="roster" type="button">Roster</button>
       <button class="tab-btn" data-tab="groups" type="button">Groups (1–6)</button>
@@ -536,12 +636,15 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
     const REQUEST_TIMEOUT_MS = 20000;
+    const DEFAULT_BANNER_MESSAGE = 'Welcome to T-Birds Central · Complete daily check-offs & feedback | Log Vitruve VBT speeds & PRs | Check your throwing matrix before field work';
+    const BANNER_KEY = 't_birds_central_banner_message';
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v9_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v9_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v9_checkins';
     const COACH_REFS_KEY = 'nmjc_thunderbirds_hub_v9_coach_refs';
 
     const FALLBACK_DATA = {
+      bannerMessage: DEFAULT_BANNER_MESSAGE,
       groups: [
         { id: 'g1', name: 'Group 1: Infielders', subtitle: 'Includes #12 Wyatt Tinker' },
         { id: 'g2', name: 'Group 2: Outfielders', subtitle: 'Corner & center OF' },
@@ -654,6 +757,35 @@
         .replace(/>/g, '&gt;');
     }
 
+    function escapeHtml(val) {
+      return escapeAttr(val);
+    }
+
+    function getBannerMessage() {
+      const local = localStorage.getItem(BANNER_KEY);
+      if (local && local.trim()) return local.trim();
+      if (state && typeof state.bannerMessage === 'string' && state.bannerMessage.trim()) {
+        return state.bannerMessage.trim();
+      }
+      return DEFAULT_BANNER_MESSAGE;
+    }
+
+    function renderBanner() {
+      const raw = getBannerMessage();
+      const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
+      const items = parts.length ? parts : [DEFAULT_BANNER_MESSAGE];
+      const groupHtml = items
+        .map(item => `<span>${escapeHtml(item)}</span><span class="ticker-sep" aria-hidden="true">★</span>`)
+        .join('');
+      const track = document.getElementById('tickerTrack');
+      track.innerHTML = `<div class="ticker-group">${groupHtml}</div><div class="ticker-group" aria-hidden="true">${groupHtml}</div>`;
+
+      const input = document.getElementById('bannerInput');
+      if (input && document.activeElement !== input) {
+        input.value = raw;
+      }
+    }
+
     function parseYouTubeEmbedUrl(rawUrl) {
       const s = String(rawUrl || '').trim();
       const match = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
@@ -722,6 +854,7 @@
       document.getElementById('modeBtn').textContent = isCoachView ? 'View: Coach' : 'View: Player';
       document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
       document.getElementById('coachNavTabs').classList.toggle('hidden', !isCoachView);
+      document.getElementById('bannerEditor').classList.toggle('hidden', !isCoachView);
       document.getElementById('playerLandingBar').classList.toggle('hidden', isCoachView);
 
       if (!isCoachView) {
@@ -744,6 +877,9 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         state = {
+          bannerMessage: typeof data.bannerMessage === 'string' && data.bannerMessage.trim()
+            ? data.bannerMessage.trim()
+            : (localStorage.getItem(BANNER_KEY) || DEFAULT_BANNER_MESSAGE),
           roster: Array.isArray(data.roster) && data.roster.length ? data.roster : FALLBACK_DATA.roster,
           groups: Array.isArray(data.groups) && data.groups.length ? data.groups : FALLBACK_DATA.groups,
           practice: Array.isArray(data.practice) && data.practice.length ? data.practice : FALLBACK_DATA.practice,
@@ -752,6 +888,9 @@
           coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {},
           liftsByPlayer: data.liftsByPlayer && typeof data.liftsByPlayer === 'object' ? data.liftsByPlayer : {}
         };
+        if (typeof data.bannerMessage === 'string' && data.bannerMessage.trim()) {
+          localStorage.setItem(BANNER_KEY, data.bannerMessage.trim());
+        }
         localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
         setSyncStatus('ok', 'Live Sheet synced');
       } catch (_) {
@@ -1301,6 +1440,7 @@
     }
 
     function renderAll() {
+      renderBanner();
       renderRoster();
       renderGroups();
       renderPractice();
@@ -1308,6 +1448,20 @@
       renderPlayerHub();
       applyViewMode();
     }
+
+    document.getElementById('saveBannerBtn').addEventListener('click', async () => {
+      const input = document.getElementById('bannerInput');
+      const status = document.getElementById('bannerStatus');
+      const msg = (input.value || '').trim() || DEFAULT_BANNER_MESSAGE;
+      localStorage.setItem(BANNER_KEY, msg);
+      state.bannerMessage = msg;
+      renderBanner();
+      status.className = 'status-note';
+      status.textContent = 'Saving…';
+      const res = await postToAppsScript({ action: 'saveBanner', bannerMessage: msg });
+      status.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
+      status.textContent = res.ok ? 'Banner updated & synced!' : 'Saved on this device';
+    });
 
     document.querySelectorAll('#coachNavTabs .tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
