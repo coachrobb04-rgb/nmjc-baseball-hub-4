@@ -87,6 +87,7 @@
     .btn-gold { background: var(--gold); color: #16202a; }
     .btn-turquoise { background: var(--turquoise); color: #fff; }
     .btn-crimson { background: var(--crimson); color: #fff; }
+    .btn-dark { background: #16202a; color: #fff; }
     .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
 
     .btn-armored-heat {
@@ -331,7 +332,7 @@
       color: var(--muted);
     }
     .video-embed-wrap {
-      margin-top: 12px;
+      margin-top: 10px;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -345,6 +346,49 @@
       height: 100%;
       border: 0;
       display: block;
+    }
+
+    .coach-ref-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .coach-ref-form input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .ref-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .ref-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafbfd;
+    }
+    .ref-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .ref-card__title {
+      font-weight: 800;
+      font-size: 0.94rem;
+    }
+    .ref-card__meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
@@ -501,6 +545,7 @@
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v8_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v8_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v8_checkins';
+    const COACH_REFS_KEY = 'nmjc_thunderbirds_hub_v8_coach_refs';
 
     const FALLBACK_DATA = {
       groups: [
@@ -584,7 +629,9 @@
             '36': { '1/10': 'bullpen', '1/11': 'recovery', '1/12': 'light_catch', '1/13': 'long_toss', '1/14': 'recovery', '1/15': 'live', '1/16': 'off', '1/17': 'recovery' }
           }
         }
-      }
+      },
+      checkinsByPlayer: {},
+      coachRefsByPlayer: {}
     };
 
     let state = structuredClone(FALLBACK_DATA);
@@ -592,7 +639,8 @@
     let isCoachView = true;
     let playerPracticeOpen = false;
     let selectedPracticeDay = '';
-    let pendingVideoClip = null; // { base64, mimeType, name, localUrl }
+    let pendingVideoClip = null;
+    let pendingCoachClip = null;
 
     function getArmoredHeatUrl() {
       const ua = navigator.userAgent || '';
@@ -611,6 +659,12 @@
         .replace(/"/g, '&quot;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+    }
+
+    function parseYouTubeEmbedUrl(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      const match = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : '';
     }
 
     function toDrivePreviewUrl(url) {
@@ -687,6 +741,7 @@
         syncPlayerPracticeDrawer();
         const activeTab = document.querySelector('.tab-btn.active');
         selectTab(activeTab ? activeTab.dataset.tab : 'roster');
+        if (selectedPlayerNum) renderPlayerHub();
       }
     }
 
@@ -700,14 +755,19 @@
           roster: Array.isArray(data.roster) && data.roster.length ? data.roster : FALLBACK_DATA.roster,
           groups: Array.isArray(data.groups) && data.groups.length ? data.groups : FALLBACK_DATA.groups,
           practice: Array.isArray(data.practice) && data.practice.length ? data.practice : FALLBACK_DATA.practice,
-          throwing: data.throwing && Object.keys(data.throwing).length ? data.throwing : FALLBACK_DATA.throwing
+          throwing: data.throwing && Object.keys(data.throwing).length ? data.throwing : FALLBACK_DATA.throwing,
+          checkinsByPlayer: data.checkinsByPlayer && typeof data.checkinsByPlayer === 'object' ? data.checkinsByPlayer : {},
+          coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {}
         };
         localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
         setSyncStatus('ok', 'Live Sheet synced');
       } catch (err) {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) {
-          try { state = JSON.parse(cached).state || state; } catch (_) {}
+          try {
+            const parsed = JSON.parse(cached).state || state;
+            state = { ...FALLBACK_DATA, ...parsed };
+          } catch (_) {}
           setSyncStatus('err', 'Offline / cached sheet');
         } else {
           setSyncStatus('err', 'Using fallback roster');
@@ -828,6 +888,17 @@
       localStorage.setItem(CHECKINS_KEY, JSON.stringify(all));
     }
 
+    function getLocalCoachRefs() {
+      try { return JSON.parse(localStorage.getItem(COACH_REFS_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function saveCoachRefLocal(num, entry) {
+      const all = getLocalCoachRefs();
+      const k = String(num);
+      all[k] = all[k] || [];
+      all[k].unshift(entry);
+      localStorage.setItem(COACH_REFS_KEY, JSON.stringify(all));
+    }
+
     function getPlayerLifts() {
       try { return JSON.parse(localStorage.getItem(LIFTS_KEY) || '{}'); } catch (_) { return {}; }
     }
@@ -875,11 +946,11 @@
       });
     }
 
-    function renderEmbeddedPlayer(previewUrl, fallbackLocalUrl) {
+    function renderEmbeddedPlayer(previewUrl, fallbackLocalUrl, title = 'Pitching Clip') {
       const embedSrc = toDrivePreviewUrl(previewUrl);
       if (embedSrc) {
         return `<div class="video-embed-wrap">
-          <iframe src="${escapeAttr(embedSrc)}" allow="autoplay; encrypted-media" allowfullscreen title="Pitching Clip"></iframe>
+          <iframe src="${escapeAttr(embedSrc)}" allow="autoplay; encrypted-media" allowfullscreen title="${escapeAttr(title)}"></iframe>
         </div>`;
       }
       if (fallbackLocalUrl) {
@@ -890,7 +961,36 @@
       return '';
     }
 
+    function renderCoachRefCard(ref) {
+      const ytEmbed = parseYouTubeEmbedUrl(ref.youtubeUrl);
+      const drivePreview = toDrivePreviewUrl(ref.previewUrl);
+      const openHref = ref.viewUrl || ref.previewUrl || ref.youtubeUrl || '';
+
+      let mediaHtml = '';
+      if (ytEmbed) {
+        mediaHtml = `<div class="video-embed-wrap">
+          <iframe src="${escapeAttr(ytEmbed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="${escapeAttr(ref.cueTitle || 'YouTube Cue')}"></iframe>
+        </div>`;
+      } else if (drivePreview) {
+        mediaHtml = renderEmbeddedPlayer(drivePreview, ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
+      } else if (ref.localVideoUrl) {
+        mediaHtml = renderEmbeddedPlayer('', ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
+      }
+
+      return `<div class="ref-card">
+        <div class="ref-card__head">
+          <div class="ref-card__title">${escapeAttr(ref.cueTitle || 'Coach Reference')}</div>
+          ${/^https?:\/\//i.test(openHref) ? `<a href="${escapeAttr(openHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-dark" style="padding:4px 9px;font-size:0.76rem;">Open</a>` : ''}
+        </div>
+        <div class="ref-card__meta">${escapeAttr(ref.typeLabel || (ytEmbed ? 'YouTube Cue' : 'Screen Recording'))}${ref.date ? ` · ${escapeAttr(ref.date)}` : ''}</div>
+        ${mediaHtml}
+      </div>`;
+    }
+
     function renderPlayerHub() {
+      pendingVideoClip = null;
+      pendingCoachClip = null;
+
       const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const selectEl = document.getElementById('playerSelect');
       const placeholderOption = '<option value="">-- Choose Your Jersey # &amp; Name --</option>';
@@ -922,8 +1022,27 @@
 
       const tasks = buildPlayerTasks(p, groupPractice, tRow, dates, hasThrowingMatrix);
       const todayIso = new Date().toISOString().slice(0, 10);
-      const pastCheckins = getCheckins()[String(p.num)] || [];
+
+      const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
+      const localCheckins = getCheckins()[String(p.num)] || [];
+      const seenCheckinKeys = new Set();
+      const pastCheckins = [...sheetCheckins, ...localCheckins].filter(c => {
+        const key = `${c.date || ''}|${c.previewUrl || c.localVideoUrl || ''}|${c.submittedAt || ''}`;
+        if (seenCheckinKeys.has(key)) return false;
+        seenCheckinKeys.add(key);
+        return true;
+      });
       const latestClip = pastCheckins.find(c => c.previewUrl || c.localVideoUrl);
+
+      const sheetRefs = (state.coachRefsByPlayer && state.coachRefsByPlayer[String(p.num)]) || [];
+      const localRefs = getLocalCoachRefs()[String(p.num)] || [];
+      const seenRefKeys = new Set();
+      const playerRefs = [...localRefs, ...sheetRefs].filter(r => {
+        const key = `${r.cueTitle || ''}|${r.youtubeUrl || ''}|${r.previewUrl || r.localVideoUrl || ''}|${r.date || ''}`;
+        if (seenRefKeys.has(key)) return false;
+        seenRefKeys.add(key);
+        return true;
+      });
 
       const armoredHeatButtonHtml = hasThrowingMatrix
         ? `<div class="ah-launch-row">
@@ -938,11 +1057,36 @@
             <label for="playerVideoFile" class="video-box__title">Embed Short Bullpen / Mechanics Clip</label>
             <input id="playerVideoFile" type="file" accept="video/*" />
             <div id="videoClipStatus" class="video-box__hint">
-              Short clips only (under ~15 MB / 5–15 sec). Uploaded clips save privately to the team Drive folder and play right here.
+              Short clips only (under ~15 MB / 5–15 sec). Uploaded clips save privately to your Drive folder and play right here.
             </div>
             ${latestClip ? `<div style="margin-top:10px;font-size:0.82rem;font-weight:700;color:var(--muted);">Latest Embedded Clip (${escapeAttr(latestClip.date || '')})</div>${renderEmbeddedPlayer(latestClip.previewUrl, latestClip.localVideoUrl)}` : ''}
           </div>`
         : '';
+
+      const coachRefSectionHtml = `
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 8px;">Coach Cues &amp; Reference Clips</h3>
+          ${isCoachView ? `
+            <div class="video-box" style="margin-top:0;">
+              <div class="coach-ref-form">
+                <input id="coachCueTitle" type="text" placeholder="Cue / Title (e.g., Lead leg block)" />
+                <input id="coachYoutubeUrl" type="url" placeholder="YouTube link (watch, shorts, youtu.be)" />
+                <input id="coachScreenRecording" type="file" accept="video/*" aria-label="Phone Screen Recording" />
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <button id="saveCoachRefBtn" class="btn btn-gold" type="button">Attach to Player Profile</button>
+                <span id="coachRefStatus" class="status-note"></span>
+              </div>
+              <div class="video-box__hint">
+                Attach a YouTube link (embeds directly) or a short phone screen recording (under ~15 MB, saves to your Google Drive).
+              </div>
+            </div>
+          ` : ''}
+          ${playerRefs.length
+            ? `<div class="ref-list">${playerRefs.map(renderCoachRefCard).join('')}</div>`
+            : '<p style="color:var(--muted);margin:0;font-size:0.9rem;">No YouTube cues or screen recordings attached yet.</p>'}
+        </div>
+      `;
 
       const throwingSectionHtml = hasThrowingMatrix
         ? `<div class="card" style="margin-bottom:12px;">
@@ -968,6 +1112,8 @@
           </div>
         </div>
 
+        ${coachRefSectionHtml}
+
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
           ${armoredHeatButtonHtml}
@@ -992,13 +1138,13 @@
           </div>
           ${pastCheckins.length ? `
             <div style="margin-top:14px;">
-              <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions (Saved on This Device)</div>
+              <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions</div>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>Date</th><th>Completed</th><th>Clip</th><th>Feedback</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => `<tr>
                     <td>${c.date}</td>
-                    <td>${c.completedTasks.length} task(s)</td>
+                    <td>${(c.completedTasks || []).length} task(s)</td>
                     <td>${c.previewUrl ? `<a href="${escapeAttr(c.previewUrl)}" target="_blank" rel="noopener noreferrer">Open Clip</a>` : (c.localVideoUrl ? 'Local preview' : '—')}</td>
                     <td style="white-space:normal;">${c.feedback || '—'}</td>
                   </tr>`).join('')}</tbody>
@@ -1028,6 +1174,119 @@
         </div>
       `;
 
+      // Coach Reference Link / Screen Recording handler
+      const coachRefInput = document.getElementById('coachScreenRecording');
+      const saveCoachRefBtn = document.getElementById('saveCoachRefBtn');
+      if (coachRefInput && saveCoachRefBtn) {
+        coachRefInput.addEventListener('change', async () => {
+          const refStatus = document.getElementById('coachRefStatus');
+          const file = coachRefInput.files && coachRefInput.files[0];
+          pendingCoachClip = null;
+          if (!file) return;
+          if (file.size > MAX_VIDEO_BYTES) {
+            coachRefInput.value = '';
+            refStatus.className = 'status-note status-warn';
+            refStatus.textContent = 'Screen recording is over ~15 MB. Trim it and try again.';
+            return;
+          }
+          refStatus.className = 'status-note';
+          refStatus.textContent = `Reading ${file.name}…`;
+          try {
+            const base64 = await readFileAsBase64(file);
+            pendingCoachClip = {
+              base64,
+              mimeType: file.type || 'video/mp4',
+              name: file.name,
+              localUrl: URL.createObjectURL(file)
+            };
+            refStatus.className = 'status-note status-ok';
+            refStatus.textContent = `Ready: ${file.name}`;
+          } catch (_) {
+            refStatus.className = 'status-note status-warn';
+            refStatus.textContent = 'Could not read screen recording.';
+          }
+        });
+
+        saveCoachRefBtn.addEventListener('click', async () => {
+          const refStatus = document.getElementById('coachRefStatus');
+          const cueTitle = (document.getElementById('coachCueTitle').value || '').trim();
+          const youtubeUrl = (document.getElementById('coachYoutubeUrl').value || '').trim();
+          const ytEmbed = parseYouTubeEmbedUrl(youtubeUrl);
+
+          if (!ytEmbed && !pendingCoachClip) {
+            refStatus.className = 'status-note status-warn';
+            refStatus.textContent = 'Enter a valid YouTube URL or attach a short screen recording.';
+            return;
+          }
+          if (youtubeUrl && !ytEmbed) {
+            refStatus.className = 'status-note status-warn';
+            refStatus.textContent = 'Please enter a valid YouTube watch, shorts, or youtu.be link.';
+            return;
+          }
+
+          saveCoachRefBtn.disabled = true;
+          refStatus.className = 'status-note';
+          refStatus.textContent = pendingCoachClip ? 'Uploading screen recording…' : 'Saving YouTube cue…';
+
+          const payload = {
+            action: 'saveCoachRef',
+            date: todayIso,
+            playerNum: p.num,
+            playerName: `${p.first} ${p.last}`,
+            cueTitle: cueTitle || (ytEmbed ? 'YouTube Mechanical Cue' : 'Coach Screen Recording'),
+            youtubeUrl: ytEmbed ? youtubeUrl : '',
+            videoBase64: pendingCoachClip ? pendingCoachClip.base64 : '',
+            videoMimeType: pendingCoachClip ? pendingCoachClip.mimeType : ''
+          };
+
+          let previewUrl = '';
+          let viewUrl = '';
+          try {
+            const res = await fetch(APPS_SCRIPT_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+              const json = await res.json();
+              if (json && json.ok) {
+                previewUrl = json.previewUrl || '';
+                viewUrl = json.viewUrl || '';
+              }
+            }
+          } catch (_) {
+            try {
+              await fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+              });
+            } catch (__) {}
+          }
+
+          saveCoachRefLocal(p.num, {
+            date: todayIso,
+            cueTitle: payload.cueTitle,
+            typeLabel: ytEmbed ? 'YouTube Cue' : 'Screen Recording',
+            youtubeUrl: payload.youtubeUrl,
+            previewUrl,
+            viewUrl,
+            localVideoUrl: pendingCoachClip ? pendingCoachClip.localUrl : ''
+          });
+
+          pendingCoachClip = null;
+          saveCoachRefBtn.disabled = false;
+          renderPlayerHub();
+          const updatedStatus = document.getElementById('coachRefStatus');
+          if (updatedStatus) {
+            updatedStatus.className = 'status-note status-ok';
+            updatedStatus.textContent = 'Attached to player profile!';
+          }
+        });
+      }
+
+      // Player short clip picker
       const videoInput = document.getElementById('playerVideoFile');
       if (videoInput) {
         videoInput.addEventListener('change', async () => {
@@ -1055,7 +1314,7 @@
             };
             clipStatus.className = 'video-box__hint status-ok';
             clipStatus.textContent = `Ready to embed: ${file.name}`;
-          } catch (err) {
+          } catch (_) {
             clipStatus.className = 'video-box__hint status-warn';
             clipStatus.textContent = 'Could not read that video clip.';
           }
@@ -1107,7 +1366,6 @@
             }
           }
         } catch (_) {
-          // Fallback if Apps Script deployment still requires no-cors
           try {
             await fetch(APPS_SCRIPT_URL, {
               method: 'POST',
