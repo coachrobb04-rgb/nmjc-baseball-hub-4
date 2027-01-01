@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NMJC Thunderbirds Baseball Hub</title>
+  <title>T-Birds Central</title>
   <style>
     :root {
       --crimson: #b81d24;
@@ -361,6 +361,16 @@
       border: 0;
       display: block;
     }
+    .video-fallback-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--crimson);
+      text-decoration: underline;
+    }
 
     .coach-ref-form {
       display: grid;
@@ -435,7 +445,7 @@
     <div class="brand">
       <div class="badge">NMJC</div>
       <div>
-        <h1>NMJC Thunderbirds Baseball Hub</h1>
+        <h1>T-Birds Central</h1>
         <p>Spring 2027 Roster, Groups, Practice Plans, Throwing Matrix (1/10–1/17) &amp; Player Check-Offs</p>
       </div>
     </div>
@@ -556,6 +566,7 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
     const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // ~15 MB short-clip guard for Apps Script
+    const UPLOAD_TIMEOUT_MS = 25000;
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v8_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v8_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v8_checkins';
@@ -657,6 +668,10 @@
     let pendingVideoClip = null;
     let pendingCoachClip = null;
 
+    // Session-only blob URLs (never persisted to localStorage, so reloads never show broken blob frames)
+    const sessionCheckinClips = {}; // key: `${playerNum}|${stamp}` -> objectURL
+    const sessionCoachClips = {};  // key: `${playerNum}|${stamp}` -> objectURL
+
     function getArmoredHeatUrl() {
       const ua = navigator.userAgent || '';
       if (/iPad|iPhone|iPod/i.test(ua)) {
@@ -684,8 +699,15 @@
 
     function toDrivePreviewUrl(url) {
       const s = String(url || '').trim();
+      if (!s || /^blob:/i.test(s)) return '';
       const match = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
       if (match) return `https://drive.google.com/file/d/${match[1]}/preview`;
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function sanitizePersistedClipUrl(url) {
+      const s = String(url || '').trim();
+      if (!s || /^blob:/i.test(s)) return '';
       return /^https?:\/\//i.test(s) ? s : '';
     }
 
@@ -894,24 +916,60 @@
     }
 
     function getCheckins() {
-      try { return JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}'); } catch (_) { return {}; }
+      try {
+        const raw = JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}');
+        const cleaned = {};
+        Object.keys(raw).forEach(k => {
+          cleaned[k] = (raw[k] || []).map(entry => ({
+            ...entry,
+            previewUrl: sanitizePersistedClipUrl(entry.previewUrl),
+            viewUrl: sanitizePersistedClipUrl(entry.viewUrl)
+          }));
+        });
+        return cleaned;
+      } catch (_) { return {}; }
     }
     function saveCheckinLocal(num, entry) {
       const all = getCheckins();
       const k = String(num);
+      const safeEntry = {
+        ...entry,
+        previewUrl: sanitizePersistedClipUrl(entry.previewUrl),
+        viewUrl: sanitizePersistedClipUrl(entry.viewUrl)
+      };
+      delete safeEntry.localVideoUrl;
       all[k] = all[k] || [];
-      all[k].unshift(entry);
+      all[k].unshift(safeEntry);
       localStorage.setItem(CHECKINS_KEY, JSON.stringify(all));
     }
 
     function getLocalCoachRefs() {
-      try { return JSON.parse(localStorage.getItem(COACH_REFS_KEY) || '{}'); } catch (_) { return {}; }
+      try {
+        const raw = JSON.parse(localStorage.getItem(COACH_REFS_KEY) || '{}');
+        const cleaned = {};
+        Object.keys(raw).forEach(k => {
+          cleaned[k] = (raw[k] || []).map(entry => ({
+            ...entry,
+            previewUrl: sanitizePersistedClipUrl(entry.previewUrl),
+            viewUrl: sanitizePersistedClipUrl(entry.viewUrl),
+            youtubeUrl: sanitizePersistedClipUrl(entry.youtubeUrl)
+          }));
+        });
+        return cleaned;
+      } catch (_) { return {}; }
     }
     function saveCoachRefLocal(num, entry) {
       const all = getLocalCoachRefs();
       const k = String(num);
+      const safeEntry = {
+        ...entry,
+        previewUrl: sanitizePersistedClipUrl(entry.previewUrl),
+        viewUrl: sanitizePersistedClipUrl(entry.viewUrl),
+        youtubeUrl: sanitizePersistedClipUrl(entry.youtubeUrl)
+      };
+      delete safeEntry.localVideoUrl;
       all[k] = all[k] || [];
-      all[k].unshift(entry);
+      all[k].unshift(safeEntry);
       localStorage.setItem(COACH_REFS_KEY, JSON.stringify(all));
     }
 
@@ -976,25 +1034,77 @@
       });
     }
 
-    function renderEmbeddedPlayer(previewUrl, fallbackLocalUrl, title = 'Pitching Clip') {
-      const embedSrc = toDrivePreviewUrl(previewUrl);
+    async function postToAppsScript(payload) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const rawText = await res.text();
+        let json = null;
+        try { json = JSON.parse(rawText); } catch (_) {}
+
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: (json && json.error) || `Apps Script returned HTTP ${res.status}.`
+          };
+        }
+        if (!json) {
+          return {
+            ok: false,
+            error: 'Apps Script returned a non-JSON response (check Web App access: Anyone).'
+          };
+        }
+        if (json.ok === false) {
+          return {
+            ok: false,
+            error: json.error || 'Apps Script rejected the upload.'
+          };
+        }
+        return {
+          ok: true,
+          previewUrl: sanitizePersistedClipUrl(json.previewUrl || ''),
+          viewUrl: sanitizePersistedClipUrl(json.viewUrl || '')
+        };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { ok: false, error: 'Upload timed out (25s). Try a shorter or smaller MP4 clip.' };
+        }
+        return { ok: false, error: 'Upload failed or was blocked by network/CORS.' };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function renderEmbeddedPlayer(previewUrl, viewUrl, fallbackLocalUrl, title = 'Pitching Clip') {
+      const embedSrc = toDrivePreviewUrl(previewUrl || viewUrl);
+      const openHref = sanitizePersistedClipUrl(viewUrl || previewUrl);
+      const fallbackLink = openHref
+        ? `<a class="video-fallback-link" href="${escapeAttr(openHref)}" target="_blank" rel="noopener noreferrer">Open in Google Drive ↗</a>`
+        : '';
+
       if (embedSrc) {
         return `<div class="video-embed-wrap">
           <iframe src="${escapeAttr(embedSrc)}" allow="autoplay; encrypted-media" allowfullscreen title="${escapeAttr(title)}"></iframe>
-        </div>`;
+        </div>${fallbackLink}`;
       }
-      if (fallbackLocalUrl) {
+      if (fallbackLocalUrl && /^blob:/i.test(fallbackLocalUrl)) {
         return `<div class="video-embed-wrap">
           <video src="${escapeAttr(fallbackLocalUrl)}" controls playsinline></video>
-        </div>`;
+        </div><div class="video-box__hint">Session preview only — Drive embed link was not returned.</div>`;
       }
-      return '';
+      return fallbackLink;
     }
 
     function renderCoachRefCard(ref) {
       const ytEmbed = parseYouTubeEmbedUrl(ref.youtubeUrl);
-      const drivePreview = toDrivePreviewUrl(ref.previewUrl);
-      const openHref = ref.viewUrl || ref.previewUrl || ref.youtubeUrl || '';
+      const drivePreview = toDrivePreviewUrl(ref.previewUrl || ref.viewUrl);
+      const openHref = sanitizePersistedClipUrl(ref.viewUrl || ref.previewUrl || ref.youtubeUrl);
 
       let mediaHtml = '';
       if (ytEmbed) {
@@ -1002,15 +1112,15 @@
           <iframe src="${escapeAttr(ytEmbed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="${escapeAttr(ref.cueTitle || 'YouTube Cue')}"></iframe>
         </div>`;
       } else if (drivePreview) {
-        mediaHtml = renderEmbeddedPlayer(drivePreview, ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
-      } else if (ref.localVideoUrl) {
-        mediaHtml = renderEmbeddedPlayer('', ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
+        mediaHtml = renderEmbeddedPlayer(drivePreview, openHref, ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
+      } else if (ref.localVideoUrl && /^blob:/i.test(ref.localVideoUrl)) {
+        mediaHtml = renderEmbeddedPlayer('', '', ref.localVideoUrl, ref.cueTitle || 'Screen Recording');
       }
 
       return `<div class="ref-card">
         <div class="ref-card__head">
           <div class="ref-card__title">${escapeAttr(ref.cueTitle || 'Coach Reference')}</div>
-          ${/^https?:\/\//i.test(openHref) ? `<a href="${escapeAttr(openHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-dark" style="padding:4px 9px;font-size:0.76rem;">Open</a>` : ''}
+          ${openHref ? `<a href="${escapeAttr(openHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-dark" style="padding:4px 9px;font-size:0.76rem;">Open</a>` : ''}
         </div>
         <div class="ref-card__meta">${escapeAttr(ref.typeLabel || (ytEmbed ? 'YouTube Cue' : 'Screen Recording'))}${ref.date ? ` · ${escapeAttr(ref.date)}` : ''}</div>
         ${mediaHtml}
@@ -1056,23 +1166,46 @@
       const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
       const localCheckins = getCheckins()[String(p.num)] || [];
       const seenCheckinKeys = new Set();
-      const pastCheckins = [...sheetCheckins, ...localCheckins].filter(c => {
-        const key = `${c.date || ''}|${c.previewUrl || c.localVideoUrl || ''}|${c.submittedAt || ''}`;
-        if (seenCheckinKeys.has(key)) return false;
-        seenCheckinKeys.add(key);
-        return true;
-      });
-      const latestClip = pastCheckins.find(c => c.previewUrl || c.localVideoUrl);
+      const pastCheckins = [...sheetCheckins, ...localCheckins]
+        .map(c => {
+          const stamp = String(c.submittedAt || '');
+          const sessionUrl = stamp ? sessionCheckinClips[`${p.num}|${stamp}`] : '';
+          return {
+            ...c,
+            previewUrl: sanitizePersistedClipUrl(c.previewUrl),
+            viewUrl: sanitizePersistedClipUrl(c.viewUrl),
+            localVideoUrl: sessionUrl || ''
+          };
+        })
+        .filter(c => {
+          const key = `${c.date || ''}|${c.previewUrl || c.viewUrl || c.submittedAt || ''}|${c.feedback || ''}`;
+          if (seenCheckinKeys.has(key)) return false;
+          seenCheckinKeys.add(key);
+          return true;
+        });
+      const latestClip = pastCheckins.find(c => c.previewUrl || c.viewUrl || c.localVideoUrl);
 
       const sheetRefs = (state.coachRefsByPlayer && state.coachRefsByPlayer[String(p.num)]) || [];
       const localRefs = getLocalCoachRefs()[String(p.num)] || [];
       const seenRefKeys = new Set();
-      const playerRefs = [...localRefs, ...sheetRefs].filter(r => {
-        const key = `${r.cueTitle || ''}|${r.youtubeUrl || ''}|${r.previewUrl || r.localVideoUrl || ''}|${r.date || ''}`;
-        if (seenRefKeys.has(key)) return false;
-        seenRefKeys.add(key);
-        return true;
-      });
+      const playerRefs = [...localRefs, ...sheetRefs]
+        .map(r => {
+          const stamp = String(r.submittedAt || '');
+          const sessionUrl = stamp ? sessionCoachClips[`${p.num}|${stamp}`] : '';
+          return {
+            ...r,
+            previewUrl: sanitizePersistedClipUrl(r.previewUrl),
+            viewUrl: sanitizePersistedClipUrl(r.viewUrl),
+            youtubeUrl: sanitizePersistedClipUrl(r.youtubeUrl),
+            localVideoUrl: sessionUrl || ''
+          };
+        })
+        .filter(r => {
+          const key = `${r.cueTitle || ''}|${r.youtubeUrl || ''}|${r.previewUrl || r.viewUrl || ''}|${r.date || ''}`;
+          if (seenRefKeys.has(key)) return false;
+          seenRefKeys.add(key);
+          return true;
+        });
 
       const sheetLifts = (state.liftsByPlayer && state.liftsByPlayer[String(p.num)]) || [];
       const localLifts = getPlayerLifts()[String(p.num)] || [];
@@ -1098,9 +1231,9 @@
             <label for="playerVideoFile" class="video-box__title">Embed Short Bullpen / Mechanics Clip</label>
             <input id="playerVideoFile" type="file" accept="video/*" />
             <div id="videoClipStatus" class="video-box__hint">
-              Short clips only (under ~15 MB / 5–15 sec). Uploaded clips save privately to your Drive folder and play right here.
+              Short clips only (under ~15 MB / 5–15 sec). Uploaded clips save to your Drive folder and embed right here.
             </div>
-            ${latestClip ? `<div style="margin-top:10px;font-size:0.82rem;font-weight:700;color:var(--muted);">Latest Embedded Clip (${escapeAttr(latestClip.date || '')})</div>${renderEmbeddedPlayer(latestClip.previewUrl, latestClip.localVideoUrl)}` : ''}
+            ${latestClip ? `<div style="margin-top:10px;font-size:0.82rem;font-weight:700;color:var(--muted);">Latest Embedded Clip (${escapeAttr(latestClip.date || '')})</div>${renderEmbeddedPlayer(latestClip.previewUrl, latestClip.viewUrl, latestClip.localVideoUrl)}` : ''}
           </div>`
         : '';
 
@@ -1181,12 +1314,15 @@
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>Date</th><th>Completed</th><th>Clip</th><th>Feedback</th></tr></thead>
-                  <tbody>${pastCheckins.slice(0, 5).map(c => `<tr>
-                    <td>${c.date}</td>
-                    <td>${(c.completedTasks || []).length} task(s)</td>
-                    <td>${c.previewUrl ? `<a href="${escapeAttr(c.previewUrl)}" target="_blank" rel="noopener noreferrer">Open Clip</a>` : (c.localVideoUrl ? 'Local preview' : '—')}</td>
-                    <td style="white-space:normal;">${c.feedback || '—'}</td>
-                  </tr>`).join('')}</tbody>
+                  <tbody>${pastCheckins.slice(0, 5).map(c => {
+                    const clipLink = sanitizePersistedClipUrl(c.viewUrl || c.previewUrl);
+                    return `<tr>
+                      <td>${escapeAttr(c.date || '')}</td>
+                      <td>${(c.completedTasks || []).length} task(s)</td>
+                      <td>${clipLink ? `<a href="${escapeAttr(clipLink)}" target="_blank" rel="noopener noreferrer">Open Clip</a>` : (c.localVideoUrl ? 'Session preview' : '—')}</td>
+                      <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
+                    </tr>`;
+                  }).join('')}</tbody>
                 </table>
               </div>
             </div>` : ''}
@@ -1286,9 +1422,11 @@
           refStatus.className = 'status-note';
           refStatus.textContent = pendingCoachClip ? 'Uploading screen recording…' : 'Saving YouTube cue…';
 
+          const stamp = new Date().toISOString();
           const payload = {
             action: 'saveCoachRef',
             date: todayIso,
+            submittedAt: stamp,
             playerNum: p.num,
             playerName: `${p.first} ${p.last}`,
             cueTitle: cueTitle || (ytEmbed ? 'YouTube Mechanical Cue' : 'Coach Screen Recording'),
@@ -1297,40 +1435,27 @@
             videoMimeType: pendingCoachClip ? pendingCoachClip.mimeType : ''
           };
 
-          let previewUrl = '';
-          let viewUrl = '';
-          try {
-            const res = await fetch(APPS_SCRIPT_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(payload)
-            });
-            if (res.ok) {
-              const json = await res.json();
-              if (json && json.ok) {
-                previewUrl = json.previewUrl || '';
-                viewUrl = json.viewUrl || '';
-              }
-            }
-          } catch (_) {
-            try {
-              await fetch(APPS_SCRIPT_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
-              });
-            } catch (__) {}
+          const result = await postToAppsScript(payload);
+
+          if (pendingCoachClip && !result.ok) {
+            refStatus.className = 'status-note status-warn';
+            refStatus.textContent = result.error || 'Screen recording upload failed.';
+            saveCoachRefBtn.disabled = false;
+            return;
+          }
+
+          if (pendingCoachClip && pendingCoachClip.localUrl) {
+            sessionCoachClips[`${p.num}|${stamp}`] = pendingCoachClip.localUrl;
           }
 
           saveCoachRefLocal(p.num, {
             date: todayIso,
+            submittedAt: stamp,
             cueTitle: payload.cueTitle,
             typeLabel: ytEmbed ? 'YouTube Cue' : 'Screen Recording',
             youtubeUrl: payload.youtubeUrl,
-            previewUrl,
-            viewUrl,
-            localVideoUrl: pendingCoachClip ? pendingCoachClip.localUrl : ''
+            previewUrl: result.previewUrl || '',
+            viewUrl: result.viewUrl || ''
           });
 
           pendingCoachClip = null;
@@ -1338,8 +1463,13 @@
           renderPlayerHub();
           const updatedStatus = document.getElementById('coachRefStatus');
           if (updatedStatus) {
-            updatedStatus.className = 'status-note status-ok';
-            updatedStatus.textContent = 'Attached to player profile!';
+            if (payload.videoBase64 && !result.previewUrl && !result.viewUrl) {
+              updatedStatus.className = 'status-note status-warn';
+              updatedStatus.textContent = 'Saved locally, but Drive did not return an embed link.';
+            } else {
+              updatedStatus.className = 'status-note status-ok';
+              updatedStatus.textContent = 'Attached to player profile!';
+            }
           }
         });
       }
@@ -1392,76 +1522,66 @@
           return;
         }
 
+        const hadVideo = !!pendingVideoClip;
+        const stamp = new Date().toISOString();
         const payload = {
           date,
+          submittedAt: stamp,
           playerNum: p.num,
           playerName: `${p.first} ${p.last}`,
           groupId: p.groupId,
           completedTasks: checked,
           feedback,
-          videoBase64: pendingVideoClip ? pendingVideoClip.base64 : '',
-          videoMimeType: pendingVideoClip ? pendingVideoClip.mimeType : ''
+          videoBase64: hadVideo ? pendingVideoClip.base64 : '',
+          videoMimeType: hadVideo ? pendingVideoClip.mimeType : ''
         };
 
         btn.disabled = true;
         statusEl.className = 'status-note';
-        statusEl.textContent = pendingVideoClip ? 'Uploading & embedding clip…' : 'Sending to Coach…';
+        statusEl.textContent = hadVideo ? 'Uploading & embedding clip…' : 'Sending to Coach…';
 
-        let previewUrl = '';
-        let uploaded = false;
+        const result = await postToAppsScript(payload);
 
-        try {
-          const res = await fetch(APPS_SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok) {
-            const json = await res.json();
-            if (json && json.ok) {
-              previewUrl = json.previewUrl || '';
-              uploaded = true;
-            }
-          }
-        } catch (_) {
-          try {
-            await fetch(APPS_SCRIPT_URL, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(payload)
-            });
-            uploaded = true;
-          } catch (__) {
-            uploaded = false;
-          }
+        if (hadVideo && !result.ok) {
+          statusEl.className = 'status-note status-warn';
+          statusEl.textContent = result.error || 'Video upload failed — clip was not embedded.';
+          btn.disabled = false;
+          return;
+        }
+
+        if (hadVideo && pendingVideoClip.localUrl) {
+          sessionCheckinClips[`${p.num}|${stamp}`] = pendingVideoClip.localUrl;
         }
 
         saveCheckinLocal(p.num, {
           date,
+          submittedAt: stamp,
           playerNum: p.num,
           playerName: `${p.first} ${p.last}`,
           groupId: p.groupId,
           completedTasks: checked,
           feedback,
-          previewUrl,
-          localVideoUrl: pendingVideoClip ? pendingVideoClip.localUrl : ''
+          previewUrl: result.previewUrl || '',
+          viewUrl: result.viewUrl || ''
         });
 
         pendingVideoClip = null;
         document.getElementById('playerFeedback').value = '';
         if (videoInput) videoInput.value = '';
 
-        if (uploaded) {
+        if (hadVideo && !result.previewUrl && !result.viewUrl) {
+          statusEl.className = 'status-note status-warn';
+          statusEl.textContent = 'Check-in saved, but Apps Script did not return a Drive embed link.';
+        } else if (result.ok) {
           statusEl.className = 'status-note status-ok';
-          statusEl.textContent = previewUrl ? 'Saved & embedded!' : 'Saved! Sent to your Coach Sheet.';
+          statusEl.textContent = (result.previewUrl || result.viewUrl) ? 'Saved & embedded!' : 'Saved! Sent to your Coach Sheet.';
         } else {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Saved locally (sheet sync offline).';
+          statusEl.textContent = result.error || 'Saved locally (sheet sync offline).';
         }
 
         btn.disabled = false;
-        setTimeout(renderPlayerHub, 600);
+        renderPlayerHub();
       });
 
       document.getElementById('liftForm').addEventListener('submit', async e => {
@@ -1481,29 +1601,18 @@
         };
 
         savePlayerLift(p.num, entry);
-
-        try {
-          await fetch(APPS_SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(entry)
-          });
-        } catch (_) {
-          try {
-            await fetch(APPS_SCRIPT_URL, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(entry)
-            });
-          } catch (__) {}
-        }
+        const res = await postToAppsScript(entry);
 
         renderPlayerHub();
         const liftStatusEl = document.getElementById('liftStatus');
         if (liftStatusEl) {
-          liftStatusEl.className = 'status-note status-ok';
-          liftStatusEl.textContent = `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}`;
+          if (res.ok) {
+            liftStatusEl.className = 'status-note status-ok';
+            liftStatusEl.textContent = `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}`;
+          } else {
+            liftStatusEl.className = 'status-note status-warn';
+            liftStatusEl.textContent = `Saved locally (${res.error || 'sheet sync offline'})`;
+          }
         }
       });
     }
@@ -1561,7 +1670,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'nmjc-baseball-hub-2027.json';
+      a.download = 't-birds-central-2027.json';
       a.click();
       URL.revokeObjectURL(url);
     });
