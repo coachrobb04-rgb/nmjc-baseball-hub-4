@@ -87,7 +87,6 @@
     .btn-gold { background: var(--gold); color: #16202a; }
     .btn-turquoise { background: var(--turquoise); color: #fff; }
     .btn-crimson { background: var(--crimson); color: #fff; }
-    .btn-dark { background: #16202a; color: #fff; }
     .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
 
     .btn-armored-heat {
@@ -319,30 +318,33 @@
       padding: 12px 14px;
       margin: 12px 0 14px;
     }
-    .video-box__head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
     .video-box__title {
       font-size: 0.88rem;
       font-weight: 800;
       color: var(--ink);
-    }
-    .video-box input {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
+      margin-bottom: 6px;
+      display: block;
     }
     .video-box__hint {
       margin-top: 6px;
       font-size: 0.78rem;
       color: var(--muted);
+    }
+    .video-embed-wrap {
+      margin-top: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d0d0d;
+      aspect-ratio: 16 / 9;
+      max-width: 640px;
+    }
+    .video-embed-wrap iframe,
+    .video-embed-wrap video {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
     }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
@@ -495,7 +497,7 @@
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0OapUh-1FE6OHqK3dCjobHoUajbOWu6Ycekp006PCYfmxtrKlWofzw_sA5__lsd4z7w/exec';
-    const VIDEO_DRIVE_FOLDER_URL = 'https://drive.google.com/'; // Replace with your shared NMJC Pitching Videos Drive folder URL
+    const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // ~15 MB short-clip guard for Apps Script
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v8_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v8_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v8_checkins';
@@ -590,6 +592,7 @@
     let isCoachView = true;
     let playerPracticeOpen = false;
     let selectedPracticeDay = '';
+    let pendingVideoClip = null; // { base64, mimeType, name, localUrl }
 
     function getArmoredHeatUrl() {
       const ua = navigator.userAgent || '';
@@ -610,8 +613,11 @@
         .replace(/>/g, '&gt;');
     }
 
-    function isSafeHttpUrl(url) {
-      return /^https?:\/\/[^\s]+$/i.test(String(url || '').trim());
+    function toDrivePreviewUrl(url) {
+      const s = String(url || '').trim();
+      const match = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (match) return `https://drive.google.com/file/d/${match[1]}/preview`;
+      return /^https?:\/\//i.test(s) ? s : '';
     }
 
     function setSyncStatus(mode, text) {
@@ -856,6 +862,34 @@
       return tasks;
     }
 
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const commaIdx = result.indexOf(',');
+          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+        };
+        reader.onerror = () => reject(reader.error || new Error('Failed to read video file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderEmbeddedPlayer(previewUrl, fallbackLocalUrl) {
+      const embedSrc = toDrivePreviewUrl(previewUrl);
+      if (embedSrc) {
+        return `<div class="video-embed-wrap">
+          <iframe src="${escapeAttr(embedSrc)}" allow="autoplay; encrypted-media" allowfullscreen title="Pitching Clip"></iframe>
+        </div>`;
+      }
+      if (fallbackLocalUrl) {
+        return `<div class="video-embed-wrap">
+          <video src="${escapeAttr(fallbackLocalUrl)}" controls playsinline></video>
+        </div>`;
+      }
+      return '';
+    }
+
     function renderPlayerHub() {
       const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const selectEl = document.getElementById('playerSelect');
@@ -889,6 +923,7 @@
       const tasks = buildPlayerTasks(p, groupPractice, tRow, dates, hasThrowingMatrix);
       const todayIso = new Date().toISOString().slice(0, 10);
       const pastCheckins = getCheckins()[String(p.num)] || [];
+      const latestClip = pastCheckins.find(c => c.previewUrl || c.localVideoUrl);
 
       const armoredHeatButtonHtml = hasThrowingMatrix
         ? `<div class="ah-launch-row">
@@ -898,18 +933,14 @@
           </div>`
         : '';
 
-      const videoLinkSectionHtml = hasThrowingMatrix
+      const videoUploadSectionHtml = hasThrowingMatrix
         ? `<div class="video-box">
-            <div class="video-box__head">
-              <label for="playerVideoUrl" class="video-box__title">Bullpen / Mechanics Video Link</label>
-              <a href="${escapeAttr(VIDEO_DRIVE_FOLDER_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-dark">
-                Open Pitching Drive Folder
-              </a>
+            <label for="playerVideoFile" class="video-box__title">Embed Short Bullpen / Mechanics Clip</label>
+            <input id="playerVideoFile" type="file" accept="video/*" />
+            <div id="videoClipStatus" class="video-box__hint">
+              Short clips only (under ~15 MB / 5–15 sec). Uploaded clips save privately to the team Drive folder and play right here.
             </div>
-            <input id="playerVideoUrl" type="url" placeholder="Paste Google Drive, YouTube, or iCloud video link…" />
-            <div class="video-box__hint">
-              Upload full-length phone videos to the team Drive folder first, then paste the share link here so it logs with your check-off.
-            </div>
+            ${latestClip ? `<div style="margin-top:10px;font-size:0.82rem;font-weight:700;color:var(--muted);">Latest Embedded Clip (${escapeAttr(latestClip.date || '')})</div>${renderEmbeddedPlayer(latestClip.previewUrl, latestClip.localVideoUrl)}` : ''}
           </div>`
         : '';
 
@@ -952,7 +983,7 @@
               </label>
             `).join('')}
           </div>
-          ${videoLinkSectionHtml}
+          ${videoUploadSectionHtml}
           <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Feedback for Coach (arm feel, energy, soreness, notes):</label>
           <textarea id="playerFeedback" class="feedback-box" placeholder="Type your feedback here…"></textarea>
           <div>
@@ -964,11 +995,11 @@
               <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions (Saved on This Device)</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Video</th><th>Feedback</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Clip</th><th>Feedback</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => `<tr>
                     <td>${c.date}</td>
                     <td>${c.completedTasks.length} task(s)</td>
-                    <td>${isSafeHttpUrl(c.videoUrl) ? `<a href="${escapeAttr(c.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch Video</a>` : (c.videoUrl ? escapeAttr(c.videoUrl) : '—')}</td>
+                    <td>${c.previewUrl ? `<a href="${escapeAttr(c.previewUrl)}" target="_blank" rel="noopener noreferrer">Open Clip</a>` : (c.localVideoUrl ? 'Local preview' : '—')}</td>
                     <td style="white-space:normal;">${c.feedback || '—'}</td>
                   </tr>`).join('')}</tbody>
                 </table>
@@ -997,18 +1028,50 @@
         </div>
       `;
 
+      const videoInput = document.getElementById('playerVideoFile');
+      if (videoInput) {
+        videoInput.addEventListener('change', async () => {
+          const clipStatus = document.getElementById('videoClipStatus');
+          const file = videoInput.files && videoInput.files[0];
+          pendingVideoClip = null;
+          if (!file) return;
+
+          if (file.size > MAX_VIDEO_BYTES) {
+            videoInput.value = '';
+            clipStatus.className = 'video-box__hint status-warn';
+            clipStatus.textContent = 'Clip is over ~15 MB. Trim it to a short 5–15 sec clip and try again.';
+            return;
+          }
+
+          clipStatus.className = 'video-box__hint';
+          clipStatus.textContent = `Preparing ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)…`;
+          try {
+            const base64 = await readFileAsBase64(file);
+            pendingVideoClip = {
+              base64,
+              mimeType: file.type || 'video/mp4',
+              name: file.name,
+              localUrl: URL.createObjectURL(file)
+            };
+            clipStatus.className = 'video-box__hint status-ok';
+            clipStatus.textContent = `Ready to embed: ${file.name}`;
+          } catch (err) {
+            clipStatus.className = 'video-box__hint status-warn';
+            clipStatus.textContent = 'Could not read that video clip.';
+          }
+        });
+      }
+
       document.getElementById('submitCheckinBtn').addEventListener('click', async () => {
         const statusEl = document.getElementById('checkinStatus');
         const btn = document.getElementById('submitCheckinBtn');
         const checked = Array.from(document.querySelectorAll('.task-check:checked')).map(cb => cb.value);
-        const videoInput = document.getElementById('playerVideoUrl');
-        const videoUrl = videoInput ? videoInput.value.trim() : '';
         const feedback = document.getElementById('playerFeedback').value.trim();
         const date = document.getElementById('checkinDate').value || todayIso;
 
-        if (!checked.length && !feedback && !videoUrl) {
+        if (!checked.length && !feedback && !pendingVideoClip) {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Check a task, paste a video link, or type feedback first.';
+          statusEl.textContent = 'Check a task, attach a short clip, or type feedback first.';
           return;
         }
 
@@ -1018,34 +1081,71 @@
           playerName: `${p.first} ${p.last}`,
           groupId: p.groupId,
           completedTasks: checked,
-          videoUrl,
-          feedback
+          feedback,
+          videoBase64: pendingVideoClip ? pendingVideoClip.base64 : '',
+          videoMimeType: pendingVideoClip ? pendingVideoClip.mimeType : ''
         };
 
         btn.disabled = true;
         statusEl.className = 'status-note';
-        statusEl.textContent = 'Sending to Coach…';
+        statusEl.textContent = pendingVideoClip ? 'Uploading & embedding clip…' : 'Sending to Coach…';
 
-        saveCheckinLocal(p.num, payload);
+        let previewUrl = '';
+        let uploaded = false;
 
         try {
-          await fetch(APPS_SCRIPT_URL, {
+          const res = await fetch(APPS_SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.ok) {
+              previewUrl = json.previewUrl || '';
+              uploaded = true;
+            }
+          }
+        } catch (_) {
+          // Fallback if Apps Script deployment still requires no-cors
+          try {
+            await fetch(APPS_SCRIPT_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            uploaded = true;
+          } catch (__) {
+            uploaded = false;
+          }
+        }
+
+        saveCheckinLocal(p.num, {
+          date,
+          playerNum: p.num,
+          playerName: `${p.first} ${p.last}`,
+          groupId: p.groupId,
+          completedTasks: checked,
+          feedback,
+          previewUrl,
+          localVideoUrl: pendingVideoClip ? pendingVideoClip.localUrl : ''
+        });
+
+        pendingVideoClip = null;
+        document.getElementById('playerFeedback').value = '';
+        if (videoInput) videoInput.value = '';
+
+        if (uploaded) {
           statusEl.className = 'status-note status-ok';
-          statusEl.textContent = 'Saved! Sent to your Coach Sheet.';
-          document.getElementById('playerFeedback').value = '';
-          if (videoInput) videoInput.value = '';
-          setTimeout(renderPlayerHub, 900);
-        } catch (err) {
+          statusEl.textContent = previewUrl ? 'Saved & embedded!' : 'Saved! Sent to your Coach Sheet.';
+        } else {
           statusEl.className = 'status-note status-warn';
           statusEl.textContent = 'Saved locally (sheet sync offline).';
-        } finally {
-          btn.disabled = false;
         }
+
+        btn.disabled = false;
+        setTimeout(renderPlayerHub, 600);
       });
 
       document.getElementById('liftForm').addEventListener('submit', e => {
