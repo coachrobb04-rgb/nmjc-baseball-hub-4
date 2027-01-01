@@ -211,6 +211,20 @@
       background: #e6f7f8; color: #006d77; border: 1px solid #99e2e6;
     }
 
+    .pr-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      vertical-align: middle;
+    }
+    .pr-load { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .pr-vbt { background: #e0f2fe; color: #075985; border: 1px solid #38bdf8; }
+
     .cell-badge {
       display: inline-block; padding: 4px 8px; border-radius: 6px;
       font-size: 0.76rem; font-weight: 700; text-transform: capitalize;
@@ -410,7 +424,7 @@
     .status-ok { color: #166534; }
     .status-warn { color: #9a3412; }
 
-    .lift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .lift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-bottom: 10px; }
     .lift-form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
 
     .hidden { display: none !important; }
@@ -631,7 +645,8 @@
         }
       },
       checkinsByPlayer: {},
-      coachRefsByPlayer: {}
+      coachRefsByPlayer: {},
+      liftsByPlayer: {}
     };
 
     let state = structuredClone(FALLBACK_DATA);
@@ -757,7 +772,8 @@
           practice: Array.isArray(data.practice) && data.practice.length ? data.practice : FALLBACK_DATA.practice,
           throwing: data.throwing && Object.keys(data.throwing).length ? data.throwing : FALLBACK_DATA.throwing,
           checkinsByPlayer: data.checkinsByPlayer && typeof data.checkinsByPlayer === 'object' ? data.checkinsByPlayer : {},
-          coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {}
+          coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {},
+          liftsByPlayer: data.liftsByPlayer && typeof data.liftsByPlayer === 'object' ? data.liftsByPlayer : {}
         };
         localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
         setSyncStatus('ok', 'Live Sheet synced');
@@ -910,6 +926,20 @@
       localStorage.setItem(LIFTS_KEY, JSON.stringify(all));
     }
 
+    function getLiftBests(lifts) {
+      const bests = {};
+      (lifts || []).forEach(l => {
+        const key = String(l.exercise || '').trim().toLowerCase();
+        if (!key) return;
+        const wt = parseFloat(l.weight);
+        const vel = parseFloat(l.velocity);
+        if (!bests[key]) bests[key] = { maxWeight: -Infinity, maxVel: -Infinity };
+        if (!Number.isNaN(wt) && wt > bests[key].maxWeight) bests[key].maxWeight = wt;
+        if (!Number.isNaN(vel) && vel > bests[key].maxVel) bests[key].maxVel = vel;
+      });
+      return bests;
+    }
+
     function buildPlayerTasks(player, groupPractice, tRow, dates, hasThrowingMatrix) {
       const tasks = [];
       groupPractice.forEach(item => {
@@ -1044,6 +1074,17 @@
         return true;
       });
 
+      const sheetLifts = (state.liftsByPlayer && state.liftsByPlayer[String(p.num)]) || [];
+      const localLifts = getPlayerLifts()[String(p.num)] || [];
+      const seenLiftKeys = new Set();
+      const lifts = [...localLifts, ...sheetLifts].filter(l => {
+        const key = `${String(l.exercise || '').toLowerCase()}|${l.date || ''}|${l.sets || ''}|${l.reps || ''}|${l.weight || ''}|${l.velocity || ''}`;
+        if (seenLiftKeys.has(key)) return false;
+        seenLiftKeys.add(key);
+        return true;
+      });
+      const liftBests = getLiftBests(lifts);
+
       const armoredHeatButtonHtml = hasThrowingMatrix
         ? `<div class="ah-launch-row">
             <a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat">
@@ -1102,8 +1143,6 @@
           </div>`
         : '';
 
-      const lifts = getPlayerLifts()[String(p.num)] || [];
-
       detailEl.innerHTML = `
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
@@ -1156,19 +1195,38 @@
         ${throwingSectionHtml}
 
         <div class="card">
-          <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log</h3>
+          <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log (Vitruve VBT)</h3>
           <form id="liftForm" class="lift-form">
             <input name="exercise" placeholder="Exercise" required />
             <input name="date" type="date" value="${todayIso}" required />
             <input name="sets" placeholder="Sets" />
             <input name="reps" placeholder="Reps" />
-            <input name="weight" placeholder="Weight (lbs)" />
+            <input name="weight" type="number" step="any" min="0" placeholder="Weight (lbs)" />
+            <input name="velocity" type="number" step="0.01" min="0" placeholder="Speed (m/s)" />
             <button class="btn btn-crimson" type="submit">Add Log</button>
           </form>
+          <div style="margin-bottom:10px;">
+            <span id="liftStatus" class="status-note" style="margin-left:0;"></span>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight</th></tr></thead>
-              <tbody>${lifts.length ? lifts.map(l => `<tr><td>${l.exercise}</td><td>${l.date}</td><td>${l.sets || ''}</td><td>${l.reps || ''}</td><td>${l.weight || ''}</td></tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted);">No lift logs saved yet.</td></tr>'}</tbody>
+              <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight (lbs)</th><th>Speed (m/s)</th></tr></thead>
+              <tbody>${lifts.length ? lifts.map(l => {
+                const key = String(l.exercise || '').trim().toLowerCase();
+                const best = liftBests[key] || { maxWeight: -Infinity, maxVel: -Infinity };
+                const wt = parseFloat(l.weight);
+                const vel = parseFloat(l.velocity);
+                const isLoadPr = !Number.isNaN(wt) && wt === best.maxWeight;
+                const isVbtPr = !Number.isNaN(vel) && vel === best.maxVel;
+                return `<tr>
+                  <td><strong>${escapeAttr(l.exercise)}</strong></td>
+                  <td>${escapeAttr(l.date || '')}</td>
+                  <td>${escapeAttr(l.sets || '—')}</td>
+                  <td>${escapeAttr(l.reps || '—')}</td>
+                  <td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load">Load PR</span>' : ''}</td>
+                  <td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt">VBT PR</span>' : ''}</td>
+                </tr>`;
+              }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lift or VBT logs saved yet.</td></tr>'}</tbody>
             </table>
           </div>
         </div>
@@ -1406,17 +1464,47 @@
         setTimeout(renderPlayerHub, 600);
       });
 
-      document.getElementById('liftForm').addEventListener('submit', e => {
+      document.getElementById('liftForm').addEventListener('submit', async e => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        savePlayerLift(p.num, {
-          exercise: fd.get('exercise'),
-          date: fd.get('date'),
-          sets: fd.get('sets'),
-          reps: fd.get('reps'),
-          weight: fd.get('weight')
-        });
+        const entry = {
+          action: 'saveLift',
+          playerNum: p.num,
+          playerName: `${p.first} ${p.last}`,
+          groupId: p.groupId,
+          exercise: String(fd.get('exercise') || '').trim(),
+          date: String(fd.get('date') || todayIso),
+          sets: String(fd.get('sets') || '').trim(),
+          reps: String(fd.get('reps') || '').trim(),
+          weight: String(fd.get('weight') || '').trim(),
+          velocity: String(fd.get('velocity') || '').trim()
+        };
+
+        savePlayerLift(p.num, entry);
+
+        try {
+          await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(entry)
+          });
+        } catch (_) {
+          try {
+            await fetch(APPS_SCRIPT_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(entry)
+            });
+          } catch (__) {}
+        }
+
         renderPlayerHub();
+        const liftStatusEl = document.getElementById('liftStatus');
+        if (liftStatusEl) {
+          liftStatusEl.className = 'status-note status-ok';
+          liftStatusEl.textContent = `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}`;
+        }
       });
     }
 
