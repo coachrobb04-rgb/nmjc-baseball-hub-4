@@ -88,6 +88,33 @@
     .btn-crimson { background: var(--crimson); color: #fff; }
     .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
 
+    .btn-armored-heat {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #0d0d0d;
+      color: #ffffff;
+      border: 2px solid #e11d48;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .btn-armored-heat:hover {
+      background: #1f1f1f;
+      transform: translateY(-1px);
+    }
+    .btn-armored-heat .ah-red {
+      color: #ff3b30;
+    }
+
     .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 
     .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -273,6 +300,14 @@
       font-size: 0.85rem;
       color: #f8fafc;
       opacity: 0.95;
+    }
+
+    .ah-launch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0 14px;
     }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
@@ -519,6 +554,17 @@
     let isCoachView = true;
     let playerPracticeOpen = false;
     let selectedPracticeDay = '';
+
+    function getArmoredHeatUrl() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/i.test(ua)) {
+        return 'https://apps.apple.com/us/app/armored-heat/id1582063704';
+      }
+      if (/Android/i.test(ua)) {
+        return 'https://play.google.com/store/apps/details?id=com.trainerize.armoredheat';
+      }
+      return 'https://armoredheatapp.com/';
+    }
 
     function setSyncStatus(mode, text) {
       document.getElementById('syncDot').className = 'dot ' + (mode || '');
@@ -796,6 +842,14 @@
       const todayIso = new Date().toISOString().slice(0, 10);
       const pastCheckins = getCheckins()[String(p.num)] || [];
 
+      const armoredHeatButtonHtml = hasThrowingMatrix
+        ? `<div class="ah-launch-row">
+            <a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat">
+              <span>Open</span> <span class="ah-red">Armored</span> <span>Heat</span>
+            </a>
+          </div>`
+        : '';
+
       const throwingSectionHtml = hasThrowingMatrix
         ? `<div class="card" style="margin-bottom:12px;">
             <h3 style="margin:0 0 8px;">Throwing Schedule (${weekKey})</h3>
@@ -822,6 +876,7 @@
 
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
+          ${armoredHeatButtonHtml}
           <div style="margin-bottom:10px;">
             <label style="font-size:0.85rem;font-weight:700;">Date: </label>
             <input id="checkinDate" type="date" value="${todayIso}" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;" />
