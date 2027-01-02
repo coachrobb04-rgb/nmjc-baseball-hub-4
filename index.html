@@ -163,6 +163,19 @@
     .history-type-pill.checkin { background: #fee2e2; color: #991b1b; }
 
     /* Prescribed Lift Cards & High-Contrast HUD Speed Callout */
+    .prescribed-lift-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 6px;
+    }
+    .lift-date-picker-wrap {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 9px; padding: 4px 10px;
+      font-size: 0.8rem; font-weight: 700; color: var(--ink);
+    }
+    .lift-date-picker-wrap input[type="date"] {
+      border: none; background: transparent; font-weight: 800; color: var(--ink); outline: none; cursor: pointer;
+    }
+
     .prescribed-lift-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
     .prescribed-lift-row {
       border: 1px solid var(--border);
@@ -897,6 +910,7 @@
     let historyFilter = 'all';
     let selectedPracticeDay = '';
     let selectedThrowingDay = '';
+    let selectedLiftDate = new Date().toISOString().slice(0, 10);
     let questionnaireDraft = createEmptyQuestionnaire();
 
     function createEmptyQuestionnaire() {
@@ -921,6 +935,26 @@
     function formatThrowingLabel(raw) { return normalizeThrowingKey(raw).replace(/_/g, ' '); }
     function isQuestionnaireDay(rawKey) { const k = normalizeThrowingKey(rawKey); return k === 'bullpen' || k === 'live'; }
 
+    function matchesPrescribedDate(dayValue, targetDateIso) {
+      const raw = String(dayValue || '').trim().toLowerCase();
+      if (!raw) return false;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        return raw === targetDateIso;
+      }
+      const mdyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+      if (mdyMatch) {
+        const [, mm, dd, yy] = mdyMatch;
+        const targetYear = targetDateIso.slice(0, 4);
+        const y = yy ? (yy.length === 2 ? '20' + yy : yy) : targetYear;
+        const normalized = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        return normalized === targetDateIso;
+      }
+      const dt = new Date(targetDateIso + 'T12:00:00');
+      const fullDay = dt.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+      const shortDay = dt.toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase();
+      return raw === fullDay || raw === shortDay;
+    }
+
     function matchesPrescribedTarget(targetStr, player) {
       const raw = String(targetStr || 'All').trim().toLowerCase();
       if (!raw || raw === 'all' || raw === 'team') return true;
@@ -930,9 +964,19 @@
       return tokens.includes(grp) || tokens.includes(num);
     }
 
-    function getPrescribedLiftsForPlayer(player) {
+    function getPrescribedLiftsForPlayer(player, dateIso) {
+      const targetDate = dateIso || selectedLiftDate || new Date().toISOString().slice(0, 10);
       const all = Array.isArray(state.prescribedLifts) ? state.prescribedLifts : [];
-      return all.filter(item => matchesPrescribedTarget(item.target, player));
+      return all.filter(item =>
+        matchesPrescribedDate(item.day, targetDate) &&
+        matchesPrescribedTarget(item.target, player)
+      );
+    }
+
+    function setLiftDate(newDate) {
+      if (!newDate) return;
+      selectedLiftDate = newDate;
+      renderPlayerHub();
     }
 
     function renderVbtHudBox(rawSpeed, lang) {
@@ -1438,11 +1482,11 @@
     async function savePrescribedLiftRow(idx) {
       const p = (state.roster || []).find(i => Number(i.num) === Number(selectedPlayerNum));
       if (!p) return;
-      const prescribed = getPrescribedLiftsForPlayer(p);
+      const prescribed = getPrescribedLiftsForPlayer(p, selectedLiftDate);
       const item = prescribed[idx];
       if (!item) return;
 
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const liftDateIso = selectedLiftDate || new Date().toISOString().slice(0, 10);
       const setsVal = (document.getElementById(`plSets-${idx}`)?.value || item.targetSets || '').trim();
       const repsVal = (document.getElementById(`plReps-${idx}`)?.value || item.targetReps || '').trim();
       const weightVal = (document.getElementById(`plWeight-${idx}`)?.value || '').trim();
@@ -1457,7 +1501,7 @@
         pos: p.pos,
         groupId: p.groupId,
         exercise: item.exercise,
-        date: todayIso,
+        date: liftDateIso,
         sets: setsVal,
         reps: repsVal,
         weight: weightVal,
@@ -1776,16 +1820,26 @@
         </div>
       ` : '';
 
-      const prescribedForPlayer = getPrescribedLiftsForPlayer(p);
+      const prescribedForPlayer = getPrescribedLiftsForPlayer(p, selectedLiftDate);
+      const liftDatePickerHtml = `
+        <div class="lift-date-picker-wrap">
+          <label for="liftDateInput">${isKo ? '날짜:' : (isEs ? 'Fecha:' : 'Lift Date:')}</label>
+          <input id="liftDateInput" type="date" value="${escapeAttr(selectedLiftDate)}" onchange="setLiftDate(this.value)" />
+        </div>
+      `;
+
       const prescribedLiftCardHtml = prescribedForPlayer.length ? `
         <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 4px;">${isKo ? '오늘의 배정 웨이트' : (isEs ? 'Rutina de Pesas Asignada' : "Today's Prescribed Lift")}</h3>
+          <div class="prescribed-lift-header">
+            <h3 style="margin:0;">${selectedLiftDate === todayIso ? (isKo ? '오늘의 배정 웨이트' : (isEs ? 'Rutina de Pesas de Hoy' : "Today's Prescribed Lift")) : (isKo ? '배정된 웨이트' : (isEs ? 'Rutina de Pesas' : 'Prescribed Lift'))}</h3>
+            ${liftDatePickerHtml}
+          </div>
           <div style="color:var(--muted);font-size:0.84rem;">${isKo ? '각 운동의 실제 기록을 입력하고 저장하세요. VBT 지정 운동은 상단 목표 속도(m/s)를 확인하세요.' : (isEs ? 'Registra lo que hiciste en cada ejercicio. Revisa tu velocidad meta (m/s) en el cuadro oscuro.' : 'Log what you actually did for each prescribed exercise. Hit the target speed shown in the dark HUD box on VBT lifts.')}</div>
           <div class="prescribed-lift-list">
             ${prescribedForPlayer.map((item, idx) => {
               const alreadyLogged = lifts.some(l =>
                 String(l.exercise || '').trim().toLowerCase() === String(item.exercise || '').trim().toLowerCase() &&
-                String(l.date || '').slice(0, 10) === todayIso
+                String(l.date || '').slice(0, 10) === selectedLiftDate
               );
               const rawSpeed = item.targetSpeed !== undefined ? item.targetSpeed : (item.targetLoad || '');
               const hudHtml = item.trackVbt && String(rawSpeed).trim()
@@ -1805,7 +1859,7 @@
                       </div>
                       <div class="prescribed-lift-badges">
                         ${item.trackVbt ? '<span class="pr-badge pr-vbt">VBT Tracked</span>' : '<span class="group-pill" style="font-size:0.72rem;">Weights / Reps</span>'}
-                        ${alreadyLogged ? '<span class="pr-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">Logged Today</span>' : ''}
+                        ${alreadyLogged ? '<span class="pr-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">Logged</span>' : ''}
                       </div>
                     </div>
                     ${hudHtml}
@@ -1823,7 +1877,15 @@
             }).join('')}
           </div>
         </div>
-      ` : '';
+      ` : (isCoachView || selectedLiftDate !== todayIso ? `
+        <div class="card" style="margin-bottom:12px;">
+          <div class="prescribed-lift-header">
+            <h3 style="margin:0;">${isKo ? '배정된 웨이트 없음' : (isEs ? 'Sin Rutina Asignada' : 'No Lift Scheduled')}</h3>
+            ${liftDatePickerHtml}
+          </div>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:0.88rem;">${isKo ? `${selectedLiftDate}에 배정된 웨이트가 없습니다.` : (isEs ? `No hay pesas programadas para el ${selectedLiftDate}.` : `No prescribed lift scheduled for ${selectedLiftDate}.`)}</p>
+        </div>
+      ` : '');
 
       const armoredHeatButtonHtml = hasThrowingMatrix
         ? `<div class="ah-launch-row"><a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat"><span>${isKo ? '열기' : (isEs ? 'Abrir' : 'Open')}</span> <span class="ah-red">Armored</span> <span>Heat</span></a></div>`
