@@ -560,9 +560,6 @@
     .status-ok { color: #166534; }
     .status-warn { color: #9a3412; }
 
-    .lift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .lift-form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
-
     .hidden { display: none !important; }
   </style>
 </head>
@@ -1424,20 +1421,6 @@
       localStorage.setItem(LIFTS_KEY, JSON.stringify(all));
     }
 
-    function getLiftBests(lifts) {
-      const bests = {};
-      (lifts || []).forEach(l => {
-        const key = String(l.exercise || '').trim().toLowerCase();
-        if (!key) return;
-        const wt = parseFloat(l.weight);
-        const vel = parseFloat(l.velocity);
-        if (!bests[key]) bests[key] = { maxWeight: -Infinity, maxVel: -Infinity };
-        if (!Number.isNaN(wt) && wt > bests[key].maxWeight) bests[key].maxWeight = wt;
-        if (!Number.isNaN(vel) && vel > bests[key].maxVel) bests[key].maxVel = vel;
-      });
-      return bests;
-    }
-
     function buildPlayerTasks(player, groupPractice, hasThrowingMatrix, lang) {
       const tasks = [];
       groupPractice.forEach(item => {
@@ -1706,7 +1689,6 @@
         if (seenLiftKeys.has(key)) return false;
         seenLiftKeys.add(key); return true;
       });
-      const liftBests = getLiftBests(lifts);
 
       const historyItems = buildHistoryItems(p.num, pastCheckins, lifts, playerRefs, hasThrowingMatrix, lang);
       const historyBtnLabel = isKo ? `내 기록 (${historyItems.length})` : (isEs ? `Mi Historial (${historyItems.length})` : `My History (${historyItems.length})`);
@@ -1991,32 +1973,6 @@
         ${coachRefSectionHtml}
         ${throwingSectionHtml}
         ${workloadSectionHtml}
-        <div class="card">
-          <h3 style="margin:0 0 8px;">${isKo ? '웨이트 / 추가 운동 기록 (PR 포함)' : (isEs ? 'Registro Adicional de Gimnasio y PRs' : 'Extra / Manual Weight Room &amp; PR Log')}</h3>
-          <form id="liftForm" class="lift-form">
-            <input name="exercise" placeholder="Exercise" required />
-            <input name="date" type="date" value="${todayIso}" required />
-            <input name="sets" placeholder="Sets" />
-            <input name="reps" placeholder="Reps" />
-            <input name="weight" type="number" step="any" min="0" placeholder="Weight (lbs)" />
-            <input name="velocity" type="number" step="0.01" min="0" placeholder="Speed (m/s, opt)" />
-            <button class="btn btn-crimson" type="submit">Add Log</button>
-          </form>
-          <div style="margin-bottom:10px;"><span id="liftStatus" class="status-note" style="margin-left:0;"></span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight (lbs)</th><th>Speed (m/s)</th></tr></thead>
-              <tbody>${lifts.length ? lifts.map(l => {
-                const key = String(l.exercise || '').trim().toLowerCase();
-                const best = liftBests[key] || { maxWeight: -Infinity, maxVel: -Infinity };
-                const wt = parseFloat(l.weight), vel = parseFloat(l.velocity);
-                const isLoadPr = !Number.isNaN(wt) && wt === best.maxWeight;
-                const isVbtPr = !Number.isNaN(vel) && vel === best.maxVel;
-                return `<tr><td><strong>${escapeAttr(l.exercise)}</strong></td><td>${escapeAttr(l.date || '')}</td><td>${escapeAttr(l.sets || '—')}</td><td>${escapeAttr(l.reps || '—')}</td><td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load" style="margin-left:6px;">Load PR</span>' : ''}</td><td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt" style="margin-left:6px;">VBT PR</span>' : ''}</td></tr>`;
-              }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lift or VBT logs saved yet.</td></tr>'}</tbody>
-            </table>
-          </div>
-        </div>
       `;
 
       if (teamFocusText && !isTeamFocusAcked) {
@@ -2074,22 +2030,6 @@
         questionnaireDraft = createEmptyQuestionnaire(); btn.disabled = false; renderPlayerHub();
         const updated = document.getElementById('checkinStatus');
         if (updated) { updated.className = res.ok ? 'status-note status-ok' : 'status-note status-warn'; updated.textContent = res.ok ? 'Saved!' : `Saved locally (${res.error})`; }
-      });
-
-      document.getElementById('liftForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const entry = {
-          action: 'saveLift', playerNum: p.num, playerName: `${p.first} ${p.last}`, pos: p.pos, groupId: p.groupId,
-          exercise: String(fd.get('exercise') || '').trim(), date: String(fd.get('date') || todayIso),
-          sets: String(fd.get('sets') || '').trim(), reps: String(fd.get('reps') || '').trim(),
-          weight: String(fd.get('weight') || '').trim(), velocity: String(fd.get('velocity') || '').trim()
-        };
-        savePlayerLift(p.num, entry);
-        const res = await postToAppsScript(entry);
-        renderPlayerHub();
-        const liftStatusEl = document.getElementById('liftStatus');
-        if (liftStatusEl) { liftStatusEl.className = res.ok ? 'status-note status-ok' : 'status-note status-warn'; liftStatusEl.textContent = res.ok ? `Logged ${entry.exercise}` : `Saved locally (${res.error})`; }
       });
     }
 
