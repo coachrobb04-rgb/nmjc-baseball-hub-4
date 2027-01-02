@@ -138,11 +138,15 @@
       border-left: 5px solid var(--gold);
       border-radius: 12px;
       padding: 12px 16px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
+    }
+    .banner-editor.team-focus-editor {
+      border-left-color: var(--crimson);
+      margin-bottom: 16px;
     }
     .banner-editor label {
       font-size: 0.85rem;
@@ -361,15 +365,8 @@
       background: #fff5f5;
       box-shadow: 0 4px 12px rgba(184, 29, 36, 0.16);
     }
-    .cal-day-date {
-      font-weight: 900;
-      font-size: 0.95rem;
-    }
-    .cal-day-count {
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
+    .cal-day-date { font-weight: 900; font-size: 0.95rem; }
+    .cal-day-count { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
     .cal-spotlight {
       display: flex;
       flex-wrap: wrap;
@@ -390,11 +387,7 @@
       font-weight: 800;
       color: var(--muted);
     }
-    .cal-spotlight__title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      margin-top: 2px;
-    }
+    .cal-spotlight__title { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
 
     .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 
@@ -478,6 +471,36 @@
       opacity: 0.95;
     }
 
+    /* Daily Team Focus Gate (All Players) */
+    .team-focus-gate {
+      border: 2px solid var(--crimson);
+      border-left: 6px solid var(--crimson);
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(184, 29, 36, 0.12);
+    }
+    .team-focus-gate.locked-in {
+      border-color: #86efac;
+      border-left-color: #16a34a;
+      background: #eefbf3;
+      box-shadow: none;
+      padding: 12px 16px;
+    }
+    .team-focus-message {
+      font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.3;
+      margin: 10px 0 14px;
+    }
+    .team-focus-gate.locked-in .team-focus-message {
+      font-size: 1rem;
+      color: #166534;
+      margin: 6px 0 8px;
+    }
+
     /* Focus Reminders Card with Hold-to-Lock-In Interactive Ack */
     .focus-reminders-card {
       border: 1px solid #f59e0b;
@@ -508,9 +531,7 @@
       font-weight: 600;
       color: #78350f;
     }
-    .focus-reminders-card.locked-in .focus-reminders-list {
-      color: #166534;
-    }
+    .focus-reminders-card.locked-in .focus-reminders-list { color: #166534; }
     .hold-ack-wrap {
       display: flex;
       flex-wrap: wrap;
@@ -520,8 +541,8 @@
     .hold-ack-btn {
       position: relative;
       overflow: hidden;
-      min-width: 240px;
-      padding: 11px 18px;
+      min-width: 260px;
+      padding: 12px 20px;
       border-radius: 10px;
       border: 2px solid #d97706;
       background: #16202a;
@@ -539,15 +560,13 @@
       justify-content: center;
       gap: 8px;
     }
-    .hold-ack-btn:active {
-      transform: scale(0.985);
-    }
+    .hold-ack-btn:active { transform: scale(0.985); }
     .hold-ack-fill {
       position: absolute;
       inset: 0;
       width: 0%;
       background: linear-gradient(90deg, var(--gold) 0%, #22c55e 100%);
-      opacity: 0.9;
+      opacity: 0.92;
       pointer-events: none;
       transition: width 0.05s linear;
     }
@@ -557,21 +576,11 @@
       color: #fff;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
-    .hold-ack-meta {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #92400e;
-    }
-    .focus-reminders-card.locked-in .hold-ack-meta {
-      color: #166534;
-    }
+    .hold-ack-meta { font-size: 0.82rem; font-weight: 700; color: #92400e; }
+    .focus-reminders-card.locked-in .hold-ack-meta,
+    .team-focus-gate.locked-in .hold-ack-meta { color: #166534; }
 
-    .focus-chip-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 4px;
-    }
+    .focus-chip-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .focus-chip {
       padding: 6px 11px;
       border-radius: 999px;
@@ -583,30 +592,11 @@
       cursor: pointer;
       transition: background 0.12s ease, border-color 0.12s ease;
     }
-    .focus-chip.active-good {
-      background: #16a34a;
-      color: #fff;
-      border-color: #16a34a;
-    }
-    .focus-chip.active-improve {
-      background: #d97706;
-      color: #fff;
-      border-color: #d97706;
-    }
+    .focus-chip.active-good { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .focus-chip.active-improve { background: #d97706; color: #fff; border-color: #d97706; }
 
-    .other-opinion-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .other-opinion-tag {
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .other-opinion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+    .other-opinion-tag { font-size: 0.78rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
     .other-opinion-input {
       flex: 1;
       min-width: 220px;
@@ -617,13 +607,7 @@
       font-size: 0.88rem;
     }
 
-    .ah-launch-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin: 8px 0 14px;
-    }
+    .ah-launch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 14px; }
 
     .video-embed-wrap {
       margin-top: 10px;
@@ -634,12 +618,7 @@
       aspect-ratio: 16 / 9;
       max-width: 640px;
     }
-    .video-embed-wrap iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
+    .video-embed-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
 
     .coach-ref-form {
       display: grid;
@@ -667,22 +646,9 @@
       padding: 12px;
       background: #fafbfd;
     }
-    .ref-card__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .ref-card__title {
-      font-weight: 800;
-      font-size: 0.94rem;
-    }
-    .ref-card__meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
+    .ref-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .ref-card__title { font-weight: 800; font-size: 0.94rem; }
+    .ref-card__meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
 
     .task-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
     .task-row {
@@ -731,7 +697,6 @@
       background: #fff;
     }
 
-    /* Bullpen / Live Session Questionnaire */
     .questionnaire-box {
       border: 1px solid var(--border);
       border-left: 5px solid var(--crimson);
@@ -752,11 +717,7 @@
       color: var(--ink);
       margin-bottom: 6px;
     }
-    .q-scale {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .q-scale { display: flex; gap: 6px; flex-wrap: wrap; }
     .q-btn {
       flex: 1;
       min-width: 36px;
@@ -769,11 +730,7 @@
       font-size: 0.82rem;
       cursor: pointer;
     }
-    .q-btn.active {
-      background: var(--crimson);
-      color: #fff;
-      border-color: var(--crimson);
-    }
+    .q-btn.active { background: var(--crimson); color: #fff; border-color: var(--crimson); }
 
     textarea.feedback-box {
       width: 100%; min-height: 90px; padding: 10px 12px;
@@ -820,6 +777,14 @@
       <input id="bannerInput" type="text" placeholder="Separate items with | (e.g., Field at 1:30 PM | Log VBT lifts | Hydrate)" />
       <button id="saveBannerBtn" class="btn btn-gold" type="button">Save Banner</button>
       <span id="bannerStatus" class="status-note" style="margin-left:0;"></span>
+    </div>
+
+    <div id="teamFocusEditor" class="banner-editor team-focus-editor">
+      <label for="teamFocusInput">Daily Team Focus:</label>
+      <input id="teamFocusInput" type="text" placeholder="Type today's short focus every player must lock in (e.g., Win the first pitch)" />
+      <button id="saveTeamFocusBtn" class="btn btn-crimson" type="button">Save Team Focus</button>
+      <span id="teamFocusCountPill" class="group-pill">0 / 37 Locked In Today</span>
+      <span id="teamFocusStatus" class="status-note" style="margin-left:0;"></span>
     </div>
 
     <nav id="coachNavTabs" class="nav-tabs" role="tablist">
@@ -919,7 +884,7 @@
           <span class="player-picker__chevron" aria-hidden="true">▾</span>
         </div>
         <div class="player-picker__hint">
-          Pick your jersey # and name to load only your check-offs, feedback box, and throwing schedule (if applicable).
+          Pick your jersey # and name to lock in today's team focus and load your profile.
         </div>
       </div>
       <div id="playerDetail"></div>
@@ -931,6 +896,8 @@
     const REQUEST_TIMEOUT_MS = 20000;
     const DEFAULT_BANNER_MESSAGE = 'Welcome to T-Birds Central · Complete daily check-offs & feedback | Log Vitruve VBT speeds & PRs | Check your throwing matrix before field work';
     const BANNER_KEY = 't_birds_central_banner_message';
+    const TEAM_FOCUS_KEY = 't_birds_central_daily_team_focus';
+    const TEAM_FOCUS_ACKS_KEY = 'nmjc_thunderbirds_hub_v9_team_focus_acks';
     const CACHE_KEY = 'nmjc_thunderbirds_hub_v9_sheet_cache';
     const LIFTS_KEY = 'nmjc_thunderbirds_hub_v9_lifts';
     const CHECKINS_KEY = 'nmjc_thunderbirds_hub_v9_checkins';
@@ -966,6 +933,7 @@
 
     const FALLBACK_DATA = {
       bannerMessage: DEFAULT_BANNER_MESSAGE,
+      dailyTeamFocus: '',
       groups: [
         { id: 'g1', name: 'Group 1: Infielders', subtitle: 'Includes #12 Wyatt Tinker' },
         { id: 'g2', name: 'Group 2: Outfielders', subtitle: 'Corner & center OF' },
@@ -1051,7 +1019,8 @@
       checkinsByPlayer: {},
       coachRefsByPlayer: {},
       liftsByPlayer: {},
-      reminderAcksByPlayer: {}
+      reminderAcksByPlayer: {},
+      teamFocusAcksByPlayer: {}
     };
 
     let state = structuredClone(FALLBACK_DATA);
@@ -1064,77 +1033,82 @@
 
     function createEmptyQuestionnaire() {
       return {
-        command: '',
-        offspeed: '',
-        armFeel: '',
-        tempo: '',
-        execution: '',
-        liked: [],
-        likedOther: '',
-        improve: [],
-        improveOther: ''
+        command: '', offspeed: '', armFeel: '', tempo: '', execution: '',
+        liked: [], likedOther: '', improve: [], improveOther: ''
       };
     }
 
     function getArmoredHeatUrl() {
       const ua = navigator.userAgent || '';
-      if (/iPad|iPhone|iPod/i.test(ua)) {
-        return 'https://apps.apple.com/us/app/armored-heat/id1582063704';
-      }
-      if (/Android/i.test(ua)) {
-        return 'https://play.google.com/store/apps/details?id=com.trainerize.armoredheat';
-      }
+      if (/iPad|iPhone|iPod/i.test(ua)) return 'https://apps.apple.com/us/app/armored-heat/id1582063704';
+      if (/Android/i.test(ua)) return 'https://play.google.com/store/apps/details?id=com.trainerize.armoredheat';
       return 'https://armoredheatapp.com/';
     }
 
     function escapeAttr(val) {
-      return String(val || '')
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
-
-    function escapeHtml(val) {
-      return escapeAttr(val);
-    }
-
-    function normalizeThrowingKey(raw) {
-      return String(raw || 'off').toLowerCase().trim().replace(/\s+/g, '_');
-    }
-
-    function formatThrowingLabel(raw) {
-      return normalizeThrowingKey(raw).replace(/_/g, ' ');
-    }
-
-    function isQuestionnaireDay(rawKey) {
-      const k = normalizeThrowingKey(rawKey);
-      return k === 'bullpen' || k === 'live';
-    }
+    function escapeHtml(val) { return escapeAttr(val); }
+    function normalizeThrowingKey(raw) { return String(raw || 'off').toLowerCase().trim().replace(/\s+/g, '_'); }
+    function formatThrowingLabel(raw) { return normalizeThrowingKey(raw).replace(/_/g, ' '); }
+    function isQuestionnaireDay(rawKey) { const k = normalizeThrowingKey(rawKey); return k === 'bullpen' || k === 'live'; }
 
     function getBannerMessage() {
       const local = localStorage.getItem(BANNER_KEY);
       if (local && local.trim()) return local.trim();
-      if (state && typeof state.bannerMessage === 'string' && state.bannerMessage.trim()) {
-        return state.bannerMessage.trim();
-      }
+      if (state && typeof state.bannerMessage === 'string' && state.bannerMessage.trim()) return state.bannerMessage.trim();
       return DEFAULT_BANNER_MESSAGE;
+    }
+
+    function getDailyTeamFocus() {
+      if (state && typeof state.dailyTeamFocus === 'string' && state.dailyTeamFocus.trim()) return state.dailyTeamFocus.trim();
+      const local = localStorage.getItem(TEAM_FOCUS_KEY);
+      return local ? local.trim() : '';
+    }
+
+    function getTeamFocusAcks() {
+      try { return JSON.parse(localStorage.getItem(TEAM_FOCUS_ACKS_KEY) || '{}'); } catch (_) { return {}; }
+    }
+
+    function saveTeamFocusAck(num, focusText, dateIso) {
+      const all = getTeamFocusAcks();
+      const k = String(num);
+      const now = new Date().toISOString();
+      all[k] = { focusText, ackedAt: now, date: dateIso || now.slice(0, 10) };
+      localStorage.setItem(TEAM_FOCUS_ACKS_KEY, JSON.stringify(all));
+      if (!state.teamFocusAcksByPlayer) state.teamFocusAcksByPlayer = {};
+      state.teamFocusAcksByPlayer[k] = all[k];
+      return all[k];
+    }
+
+    function renderTeamFocusEditor() {
+      const focusText = getDailyTeamFocus();
+      const input = document.getElementById('teamFocusInput');
+      if (input && document.activeElement !== input) input.value = focusText;
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const acks = getTeamFocusAcks();
+      const total = (state.roster || []).length;
+      const lockedCount = (state.roster || []).filter(p => {
+        const a = acks[String(p.num)] || (state.teamFocusAcksByPlayer && state.teamFocusAcksByPlayer[String(p.num)]);
+        return Boolean(focusText && a && a.focusText === focusText && String(a.date || '').slice(0, 10) === todayIso);
+      }).length;
+
+      const pill = document.getElementById('teamFocusCountPill');
+      if (pill) {
+        pill.textContent = focusText ? `${lockedCount} / ${total} Locked In Today` : 'No Focus Set';
+      }
     }
 
     function renderBanner() {
       const raw = getBannerMessage();
       const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
       const items = parts.length ? parts : [DEFAULT_BANNER_MESSAGE];
-      const groupHtml = items
-        .map(item => `<span>${escapeHtml(item)}</span><span class="ticker-sep" aria-hidden="true">★</span>`)
-        .join('');
+      const groupHtml = items.map(item => `<span>${escapeHtml(item)}</span><span class="ticker-sep" aria-hidden="true">★</span>`).join('');
       const track = document.getElementById('tickerTrack');
       track.innerHTML = `<div class="ticker-group">${groupHtml}</div><div class="ticker-group" aria-hidden="true">${groupHtml}</div>`;
-
       const input = document.getElementById('bannerInput');
-      if (input && document.activeElement !== input) {
-        input.value = raw;
-      }
+      if (input && document.activeElement !== input) input.value = raw;
     }
 
     function parseYouTubeEmbedUrl(rawUrl) {
@@ -1165,19 +1139,14 @@
       return `${h}:${m} ${suffix}`;
     }
 
-    function getPracticeDayKey(item) {
-      return String(item.date || item.day || '').trim();
-    }
+    function getPracticeDayKey(item) { return String(item.date || item.day || '').trim(); }
 
     function getUniquePracticeDays() {
       const seen = new Set();
       const days = [];
       (state.practice || []).forEach(item => {
         const key = getPracticeDayKey(item);
-        if (key && !seen.has(key)) {
-          seen.add(key);
-          days.push(key);
-        }
+        if (key && !seen.has(key)) { seen.add(key); days.push(key); }
       });
       return days;
     }
@@ -1206,6 +1175,7 @@
       document.getElementById('exportBtn').classList.toggle('hidden', !isCoachView);
       document.getElementById('coachNavTabs').classList.toggle('hidden', !isCoachView);
       document.getElementById('bannerEditor').classList.toggle('hidden', !isCoachView);
+      document.getElementById('teamFocusEditor').classList.toggle('hidden', !isCoachView);
       document.getElementById('playerLandingBar').classList.toggle('hidden', isCoachView);
 
       if (!isCoachView) {
@@ -1231,6 +1201,7 @@
           bannerMessage: typeof data.bannerMessage === 'string' && data.bannerMessage.trim()
             ? data.bannerMessage.trim()
             : (localStorage.getItem(BANNER_KEY) || DEFAULT_BANNER_MESSAGE),
+          dailyTeamFocus: typeof data.dailyTeamFocus === 'string' ? data.dailyTeamFocus.trim() : (localStorage.getItem(TEAM_FOCUS_KEY) || ''),
           roster: Array.isArray(data.roster) && data.roster.length ? data.roster : FALLBACK_DATA.roster,
           groups: Array.isArray(data.groups) && data.groups.length ? data.groups : FALLBACK_DATA.groups,
           practice: Array.isArray(data.practice) && data.practice.length ? data.practice : FALLBACK_DATA.practice,
@@ -1238,21 +1209,33 @@
           checkinsByPlayer: data.checkinsByPlayer && typeof data.checkinsByPlayer === 'object' ? data.checkinsByPlayer : {},
           coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {},
           liftsByPlayer: data.liftsByPlayer && typeof data.liftsByPlayer === 'object' ? data.liftsByPlayer : {},
-          reminderAcksByPlayer: data.reminderAcksByPlayer && typeof data.reminderAcksByPlayer === 'object' ? data.reminderAcksByPlayer : {}
+          reminderAcksByPlayer: data.reminderAcksByPlayer && typeof data.reminderAcksByPlayer === 'object' ? data.reminderAcksByPlayer : {},
+          teamFocusAcksByPlayer: data.teamFocusAcksByPlayer && typeof data.teamFocusAcksByPlayer === 'object' ? data.teamFocusAcksByPlayer : {}
         };
         if (typeof data.bannerMessage === 'string' && data.bannerMessage.trim()) {
           localStorage.setItem(BANNER_KEY, data.bannerMessage.trim());
         }
-        // Merge sheet-side ReminderAcks with local acks (prefer newest timestamp)
+        if (typeof data.dailyTeamFocus === 'string') {
+          localStorage.setItem(TEAM_FOCUS_KEY, data.dailyTeamFocus.trim());
+        }
+
+        // Merge sheet ReminderAcks
         const localAcks = getReminderAcks();
         Object.entries(state.reminderAcksByPlayer || {}).forEach(([num, sheetAck]) => {
           if (!sheetAck || !sheetAck.reminderKey) return;
           const cur = localAcks[num];
-          if (!cur || Date.parse(sheetAck.ackedAt || 0) >= Date.parse(cur.ackedAt || 0)) {
-            localAcks[num] = sheetAck;
-          }
+          if (!cur || Date.parse(sheetAck.ackedAt || 0) >= Date.parse(cur.ackedAt || 0)) localAcks[num] = sheetAck;
         });
         localStorage.setItem(REMINDER_ACKS_KEY, JSON.stringify(localAcks));
+
+        // Merge sheet TeamFocusAcks
+        const localTeamAcks = getTeamFocusAcks();
+        Object.entries(state.teamFocusAcksByPlayer || {}).forEach(([num, sheetAck]) => {
+          if (!sheetAck || !sheetAck.focusText) return;
+          const cur = localTeamAcks[num];
+          if (!cur || Date.parse(sheetAck.ackedAt || 0) >= Date.parse(cur.ackedAt || 0)) localTeamAcks[num] = sheetAck;
+        });
+        localStorage.setItem(TEAM_FOCUS_ACKS_KEY, JSON.stringify(localTeamAcks));
 
         localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
         setSyncStatus('ok', 'Live Sheet synced');
@@ -1313,13 +1296,8 @@
 
     function populatePracticeDayDropdowns() {
       const days = getUniquePracticeDays();
-      if (selectedPracticeDay && !days.includes(selectedPracticeDay)) {
-        selectedPracticeDay = '';
-      }
-
-      const optionsHtml = '<option value="">All Scheduled Days</option>' +
-        days.map(d => `<option value="${escapeAttr(d)}">${d}</option>`).join('');
-
+      if (selectedPracticeDay && !days.includes(selectedPracticeDay)) selectedPracticeDay = '';
+      const optionsHtml = '<option value="">All Scheduled Days</option>' + days.map(d => `<option value="${escapeAttr(d)}">${d}</option>`).join('');
       const playerSel = document.getElementById('playerPracticeDaySelect');
       const coachSel = document.getElementById('coachPracticeDayFilter');
       playerSel.innerHTML = optionsHtml;
@@ -1332,10 +1310,7 @@
       populatePracticeDayDropdowns();
       const gMap = groupMap();
       const allItems = state.practice || [];
-      const filtered = selectedPracticeDay
-        ? allItems.filter(i => getPracticeDayKey(i) === selectedPracticeDay)
-        : allItems;
-
+      const filtered = selectedPracticeDay ? allItems.filter(i => getPracticeDayKey(i) === selectedPracticeDay) : allItems;
       const buildRows = rows => rows.length
         ? rows.map(i => `<tr>
             <td>${getPracticeDayKey(i)}</td>
@@ -1345,7 +1320,6 @@
             <td>${i.notes || ''}</td>
           </tr>`).join('')
         : '<tr><td colspan="5" style="color:var(--muted);">No practice sessions scheduled for this date.</td></tr>';
-
       document.getElementById('practiceBody').innerHTML = buildRows(filtered);
       document.getElementById('playerPracticeBody').innerHTML = buildRows(filtered);
       document.getElementById('playerPracticeHeading').textContent = selectedPracticeDay
@@ -1357,9 +1331,7 @@
       const weekKey = Object.keys(state.throwing || {})[0] || '1/10 - 1/17';
       const week = state.throwing?.[weekKey] || { dates: ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'], cells: {} };
       const dates = week.dates && week.dates.length ? week.dates : ['1/10','1/11','1/12','1/13','1/14','1/15','1/16','1/17'];
-      if (!selectedThrowingDay || !dates.includes(selectedThrowingDay)) {
-        selectedThrowingDay = dates[0];
-      }
+      if (!selectedThrowingDay || !dates.includes(selectedThrowingDay)) selectedThrowingDay = dates[0];
       return { weekKey, dates, cells: week.cells || {} };
     }
 
@@ -1369,8 +1341,7 @@
       (state.roster || []).forEach(p => { byNum[String(p.num)] = p; });
       const nums = Object.keys(cells).sort((a, b) => Number(a) - Number(b));
 
-      const calEl = document.getElementById('coachThrowingCalendar');
-      calEl.innerHTML = dates.map(d => {
+      document.getElementById('coachThrowingCalendar').innerHTML = dates.map(d => {
         const active = d === selectedThrowingDay;
         const activeArms = nums.filter(num => normalizeThrowingKey(cells[num]?.[d]) !== 'off').length;
         return `<button type="button" class="cal-day-btn ${active ? 'active' : ''}" onclick="selectThrowingDay('${escapeAttr(d)}')">
@@ -1420,8 +1391,7 @@
 
     function setQuestionnaireValue(field, val) {
       questionnaireDraft[field] = String(val);
-      const group = document.querySelectorAll(`[data-q-field="${field}"]`);
-      group.forEach(btn => {
+      document.querySelectorAll(`[data-q-field="${field}"]`).forEach(btn => {
         btn.classList.toggle('active', btn.dataset.qVal === String(val));
       });
       syncQuestionnaireBadge();
@@ -1430,11 +1400,7 @@
     function toggleReflectionOption(field, value) {
       const list = Array.isArray(questionnaireDraft[field]) ? questionnaireDraft[field] : [];
       const idx = list.indexOf(value);
-      if (idx >= 0) {
-        list.splice(idx, 1);
-      } else {
-        list.push(value);
-      }
+      if (idx >= 0) list.splice(idx, 1); else list.push(value);
       questionnaireDraft[field] = list;
       document.querySelectorAll(`[data-refl-field="${field}"]`).forEach(btn => {
         const isActive = list.includes(btn.dataset.reflVal);
@@ -1451,15 +1417,10 @@
     function syncQuestionnaireBadge() {
       const badge = document.getElementById('questionnaireBadge');
       if (!badge) return;
-      const rated = ['command', 'offspeed', 'armFeel', 'tempo', 'execution']
-        .filter(k => Boolean(questionnaireDraft[k])).length;
-      const reflCount = (questionnaireDraft.liked?.length || 0) +
-        (questionnaireDraft.improve?.length || 0) +
-        (questionnaireDraft.likedOther.trim() ? 1 : 0) +
-        (questionnaireDraft.improveOther.trim() ? 1 : 0);
-      badge.textContent = rated === 5 && reflCount > 0
-        ? `Ready (${rated}/5 + ${reflCount} notes)`
-        : `${rated}/5 Rated · ${reflCount} Notes`;
+      const rated = ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].filter(k => Boolean(questionnaireDraft[k])).length;
+      const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0) +
+        (questionnaireDraft.likedOther.trim() ? 1 : 0) + (questionnaireDraft.improveOther.trim() ? 1 : 0);
+      badge.textContent = rated === 5 && reflCount > 0 ? `Ready (${rated}/5 + ${reflCount} notes)` : `${rated}/5 Rated · ${reflCount} Notes`;
     }
 
     function getReminderAcks() {
@@ -1548,11 +1509,8 @@
         const dayLabel = getPracticeDayKey(item);
         tasks.push(`${dayLabel}${timeStr ? ' ' + timeStr : ''}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
       });
-      if (hasThrowingMatrix) {
-        tasks.push('Armored Heat');
-      } else {
-        tasks.push('Daily Position Catch Play / Defensive Work');
-      }
+      if (hasThrowingMatrix) tasks.push('Armored Heat');
+      else tasks.push('Daily Position Catch Play / Defensive Work');
       tasks.push('Mobility & Weight Room Work');
       return tasks;
     }
@@ -1570,18 +1528,11 @@
         const rawText = await res.text();
         let json = null;
         try { json = JSON.parse(rawText); } catch (_) {}
-        if (!res.ok) {
-          return { ok: false, error: (json && json.error) || `HTTP ${res.status}` };
-        }
-        if (json && json.ok === false) {
-          return { ok: false, error: json.error || 'Apps Script error' };
-        }
+        if (!res.ok) return { ok: false, error: (json && json.error) || `HTTP ${res.status}` };
+        if (json && json.ok === false) return { ok: false, error: json.error || 'Apps Script error' };
         return { ok: true };
       } catch (err) {
-        return {
-          ok: false,
-          error: err && err.name === 'AbortError' ? 'Request timed out' : 'Offline or blocked'
-        };
+        return { ok: false, error: err && err.name === 'AbortError' ? 'Request timed out' : 'Offline or blocked' };
       } finally {
         clearTimeout(timer);
       }
@@ -1591,11 +1542,8 @@
       const ytEmbed = parseYouTubeEmbedUrl(ref.youtubeUrl);
       const openHref = sanitizeHttpUrl(ref.youtubeUrl || ref.viewUrl || ref.previewUrl);
       const mediaHtml = ytEmbed
-        ? `<div class="video-embed-wrap">
-            <iframe src="${escapeAttr(ytEmbed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="${escapeAttr(ref.cueTitle || 'YouTube Cue')}"></iframe>
-          </div>`
+        ? `<div class="video-embed-wrap"><iframe src="${escapeAttr(ytEmbed)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="${escapeAttr(ref.cueTitle || 'YouTube Cue')}"></iframe></div>`
         : '';
-
       return `<div class="ref-card">
         <div class="ref-card__head">
           <div class="ref-card__title">${escapeAttr(ref.cueTitle || 'Coach Reference')}</div>
@@ -1612,10 +1560,10 @@
       `).join('');
     }
 
-    function setupHoldAckButton(playerNum, reminderKey, playerName, dateIso) {
-      const btn = document.getElementById('holdAckBtn');
-      const fill = document.getElementById('holdAckFill');
-      const label = document.getElementById('holdAckLabel');
+    function setupHoldButton(btnId, fillId, labelId, defaultText, onComplete) {
+      const btn = document.getElementById(btnId);
+      const fill = document.getElementById(fillId);
+      const label = document.getElementById(labelId);
       if (!btn || !fill || !label) return;
 
       const HOLD_MS = 1200;
@@ -1628,7 +1576,7 @@
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
         fill.style.width = '0%';
-        label.textContent = 'Hold to Lock In Focus';
+        label.textContent = defaultText;
       }
 
       function step(now) {
@@ -1640,16 +1588,7 @@
           rafId = requestAnimationFrame(step);
         } else {
           completed = true;
-          const ackEntry = saveReminderAck(playerNum, reminderKey, dateIso);
-          postToAppsScript({
-            action: 'ackReminder',
-            date: dateIso,
-            ackedAt: ackEntry.ackedAt,
-            playerNum,
-            playerName,
-            reminderKey
-          });
-          renderPlayerHub();
+          onComplete();
         }
       }
 
@@ -1669,22 +1608,79 @@
     function renderPlayerHub() {
       const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const selectEl = document.getElementById('playerSelect');
-      const placeholderOption = '<option value="">-- Choose Your Jersey # &amp; Name --</option>';
-      const optionsHtml = sortedRoster.map(p =>
-        `<option value="${p.num}" ${Number(p.num) === Number(selectedPlayerNum) ? 'selected' : ''}>#${p.num} — ${p.last}, ${p.first} (${p.pos})</option>`
-      ).join('');
-      selectEl.innerHTML = placeholderOption + optionsHtml;
+      selectEl.innerHTML = '<option value="">-- Choose Your Jersey # &amp; Name --</option>' +
+        sortedRoster.map(p =>
+          `<option value="${p.num}" ${Number(p.num) === Number(selectedPlayerNum) ? 'selected' : ''}>#${p.num} — ${p.last}, ${p.first} (${p.pos})</option>`
+        ).join('');
 
       const detailEl = document.getElementById('playerDetail');
       const p = sortedRoster.find(i => Number(i.num) === Number(selectedPlayerNum));
-
-      if (!p) {
-        detailEl.innerHTML = '';
-        return;
-      }
+      if (!p) { detailEl.innerHTML = ''; return; }
 
       const gMap = groupMap();
       const g = gMap[p.groupId];
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      // Daily Team Focus Gate (applies to ALL players)
+      const teamFocusText = getDailyTeamFocus();
+      const teamFocusAcks = getTeamFocusAcks();
+      const playerTeamAck = teamFocusAcks[String(p.num)] || (state.teamFocusAcksByPlayer && state.teamFocusAcksByPlayer[String(p.num)]);
+      const isTeamFocusAcked = Boolean(
+        !teamFocusText ||
+        (playerTeamAck && playerTeamAck.focusText === teamFocusText && String(playerTeamAck.date || '').slice(0, 10) === todayIso)
+      );
+
+      const teamFocusCardHtml = teamFocusText ? `
+        <div class="team-focus-gate ${isTeamFocusAcked ? 'locked-in' : ''}" id="teamFocusGateCard">
+          <div class="focus-reminders-head">
+            <strong style="color:${isTeamFocusAcked ? '#166534' : 'var(--crimson-dark)'};">
+              ${isTeamFocusAcked ? 'Team Focus Locked In' : 'Daily Team Focus'} · ${escapeHtml(todayIso)}
+            </strong>
+            <span class="group-pill" style="${isTeamFocusAcked ? 'background:#dcfce7;color:#166534;border-color:#86efac;' : 'background:#fee2e2;color:#991b1b;border-color:#f87171;'}">
+              ${isTeamFocusAcked ? 'Unlocked' : 'Required to Continue'}
+            </span>
+          </div>
+          <div class="team-focus-message">${escapeHtml(teamFocusText)}</div>
+          <div class="hold-ack-wrap">
+            ${isTeamFocusAcked
+              ? `<span class="hold-ack-meta">Locked in for today. Let's get to work!</span>`
+              : `<button type="button" id="holdTeamFocusBtn" class="hold-ack-btn">
+                  <span class="hold-ack-fill" id="holdTeamFocusFill"></span>
+                  <span class="hold-ack-label" id="holdTeamFocusLabel">Hold to Lock In Team Focus</span>
+                </button>
+                <span class="hold-ack-meta">Press &amp; hold until the bar fills to unlock your player profile.</span>`
+            }
+          </div>
+        </div>
+      ` : '';
+
+      // Gate the profile for players until they acknowledge Daily Team Focus
+      if (teamFocusText && !isTeamFocusAcked && !isCoachView) {
+        detailEl.innerHTML = `
+          <div class="card" style="margin-bottom:12px;">
+            <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+            <div style="color:var(--muted);font-size:0.9rem;">
+              Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong>
+            </div>
+          </div>
+          ${teamFocusCardHtml}
+        `;
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In Team Focus', () => {
+          const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
+          postToAppsScript({
+            action: 'ackTeamFocus',
+            date: todayIso,
+            ackedAt: entry.ackedAt,
+            playerNum: p.num,
+            playerName: `${p.first} ${p.last}`,
+            focusText: teamFocusText
+          });
+          renderTeamFocusEditor();
+          renderPlayerHub();
+        });
+        return;
+      }
+
       const groupPractice = (state.practice || []).filter(item => {
         const matchGroup = String(item.groupId) === String(p.groupId);
         const matchDay = !selectedPracticeDay || getPracticeDayKey(item) === selectedPracticeDay;
@@ -1696,9 +1692,7 @@
       const activeDay = selectedThrowingDay || dates[0];
       const activeDayKey = tRow ? normalizeThrowingKey(tRow[activeDay]) : 'off';
       const showQuestionnaire = hasThrowingMatrix && tRow && isQuestionnaireDay(activeDayKey);
-
       const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix);
-      const todayIso = new Date().toISOString().slice(0, 10);
 
       const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
       const localCheckins = getCheckins()[String(p.num)] || [];
@@ -1714,9 +1708,7 @@
       const ackMap = getReminderAcks();
       const playerAck = ackMap[String(p.num)] || (state.reminderAcksByPlayer && state.reminderAcksByPlayer[String(p.num)]);
       const isReminderAcked = Boolean(
-        latestReminders &&
-        playerAck &&
-        playerAck.reminderKey === latestReminders.reminderKey &&
+        latestReminders && playerAck && playerAck.reminderKey === latestReminders.reminderKey &&
         String(playerAck.date || '').slice(0, 10) === todayIso
       );
 
@@ -1730,9 +1722,7 @@
               ${isReminderAcked ? 'Acknowledged Today' : 'Action Required'}
             </span>
           </div>
-          <ul class="focus-reminders-list">
-            ${latestReminders.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
-          </ul>
+          <ul class="focus-reminders-list">${latestReminders.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
           <div class="hold-ack-wrap">
             ${isReminderAcked
               ? `<span class="hold-ack-meta">You locked these in today. Go execute!</span>`
@@ -1768,11 +1758,7 @@
       const liftBests = getLiftBests(lifts);
 
       const armoredHeatButtonHtml = hasThrowingMatrix
-        ? `<div class="ah-launch-row">
-            <a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat">
-              <span>Open</span> <span class="ah-red">Armored</span> <span>Heat</span>
-            </a>
-          </div>`
+        ? `<div class="ah-launch-row"><a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat"><span>Open</span> <span class="ah-red">Armored</span> <span>Heat</span></a></div>`
         : '';
 
       const coachRefSectionHtml = `
@@ -1786,9 +1772,7 @@
             </div>
             <div style="margin-bottom:10px;"><span id="coachRefStatus" class="status-note" style="margin-left:0;"></span></div>
           ` : ''}
-          ${playerRefs.length
-            ? `<div class="ref-list">${playerRefs.map(renderCoachRefCard).join('')}</div>`
-            : '<p style="color:var(--muted);margin:0;font-size:0.9rem;">No reference links attached yet.</p>'}
+          ${playerRefs.length ? `<div class="ref-list">${playerRefs.map(renderCoachRefCard).join('')}</div>` : '<p style="color:var(--muted);margin:0;font-size:0.9rem;">No reference links attached yet.</p>'}
         </div>
       `;
 
@@ -1798,16 +1782,13 @@
           const dayKey = normalizeThrowingKey(tRow[activeDay]);
           const dayLabel = formatThrowingLabel(dayKey);
           const dayNote = THROWING_NOTES[dayKey] || 'Follow assigned throwing progression.';
-
           const calendarButtons = dates.map(d => {
             const k = normalizeThrowingKey(tRow[d]);
-            const isSelected = d === activeDay;
-            return `<button type="button" class="cal-day-btn ${isSelected ? 'active' : ''}" onclick="selectThrowingDay('${escapeAttr(d)}')">
+            return `<button type="button" class="cal-day-btn ${d === activeDay ? 'active' : ''}" onclick="selectThrowingDay('${escapeAttr(d)}')">
               <span class="cal-day-date">${escapeHtml(d)}</span>
               <span class="cell-badge t-${k}">${formatThrowingLabel(k)}</span>
             </button>`;
           }).join('');
-
           throwingSectionHtml = `
             <div class="card" style="margin-bottom:12px;">
               <h3 style="margin:0 0 4px;">Throwing Calendar (${weekKey})</h3>
@@ -1859,12 +1840,9 @@
         </div>
       ` : '';
 
-      const ratedCount = ['command', 'offspeed', 'armFeel', 'tempo', 'execution']
-        .filter(k => Boolean(questionnaireDraft[k])).length;
-      const reflCount = (questionnaireDraft.liked?.length || 0) +
-        (questionnaireDraft.improve?.length || 0) +
-        (questionnaireDraft.likedOther.trim() ? 1 : 0) +
-        (questionnaireDraft.improveOther.trim() ? 1 : 0);
+      const ratedCount = ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].filter(k => Boolean(questionnaireDraft[k])).length;
+      const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0) +
+        (questionnaireDraft.likedOther.trim() ? 1 : 0) + (questionnaireDraft.improveOther.trim() ? 1 : 0);
       const questionnaireSectionHtml = showQuestionnaire ? `
         <div class="questionnaire-box" id="sessionQuestionnaireBox">
           <div class="throw-log-head">
@@ -1875,56 +1853,21 @@
             <span class="group-pill" id="questionnaireBadge">${ratedCount === 5 && reflCount > 0 ? `Ready (${ratedCount}/5 + ${reflCount} notes)` : `${ratedCount}/5 Rated · ${reflCount} Notes`}</span>
           </div>
           <div class="q-grid">
-            <div class="q-item">
-              <label>Fastball Command (1–5)</label>
-              <div class="q-scale">${buildRatingButtons('command', questionnaireDraft.command)}</div>
-            </div>
-            <div class="q-item">
-              <label>Offspeed Feel (1–5)</label>
-              <div class="q-scale">${buildRatingButtons('offspeed', questionnaireDraft.offspeed)}</div>
-            </div>
-            <div class="q-item">
-              <label>Arm Feel / Crispness (1–5)</label>
-              <div class="q-scale">${buildRatingButtons('armFeel', questionnaireDraft.armFeel)}</div>
-            </div>
-            <div class="q-item">
-              <label>Overall Execution (1–5)</label>
-              <div class="q-scale">${buildRatingButtons('execution', questionnaireDraft.execution)}</div>
-            </div>
-            <div class="q-item">
-              <label>Tempo &amp; Intent</label>
-              <div class="q-scale">
-                ${['Rushed', 'Locked In', 'Sluggish'].map(opt => `
-                  <button type="button" class="q-btn ${questionnaireDraft.tempo === opt ? 'active' : ''}" data-q-field="tempo" data-q-val="${opt}" onclick="setQuestionnaireValue('tempo', '${opt}')">${opt}</button>
-                `).join('')}
-              </div>
-            </div>
+            <div class="q-item"><label>Fastball Command (1–5)</label><div class="q-scale">${buildRatingButtons('command', questionnaireDraft.command)}</div></div>
+            <div class="q-item"><label>Offspeed Feel (1–5)</label><div class="q-scale">${buildRatingButtons('offspeed', questionnaireDraft.offspeed)}</div></div>
+            <div class="q-item"><label>Arm Feel / Crispness (1–5)</label><div class="q-scale">${buildRatingButtons('armFeel', questionnaireDraft.armFeel)}</div></div>
+            <div class="q-item"><label>Overall Execution (1–5)</label><div class="q-scale">${buildRatingButtons('execution', questionnaireDraft.execution)}</div></div>
+            <div class="q-item"><label>Tempo &amp; Intent</label><div class="q-scale">${['Rushed', 'Locked In', 'Sluggish'].map(opt => `<button type="button" class="q-btn ${questionnaireDraft.tempo === opt ? 'active' : ''}" data-q-field="tempo" data-q-val="${opt}" onclick="setQuestionnaireValue('tempo', '${opt}')">${opt}</button>`).join('')}</div></div>
           </div>
-
           <div style="margin-top:14px;">
             <label style="display:block;font-size:0.82rem;font-weight:800;color:#166534;margin-bottom:4px;">What went well? (tap all that apply)</label>
-            <div class="focus-chip-grid">
-              ${LIKED_OPTIONS.map(opt => `
-                <button type="button" class="focus-chip ${questionnaireDraft.liked.includes(opt) ? 'active-good' : ''}" data-refl-field="liked" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('liked', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>
-              `).join('')}
-            </div>
-            <div class="other-opinion-row">
-              <span class="other-opinion-tag">Other:</span>
-              <input type="text" class="other-opinion-input" placeholder="Your own take on what went well…" value="${escapeAttr(questionnaireDraft.likedOther)}" oninput="setOtherOpinion('likedOther', this.value)" />
-            </div>
+            <div class="focus-chip-grid">${LIKED_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.liked.includes(opt) ? 'active-good' : ''}" data-refl-field="liked" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('liked', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>`).join('')}</div>
+            <div class="other-opinion-row"><span class="other-opinion-tag">Other:</span><input type="text" class="other-opinion-input" placeholder="Your own take on what went well…" value="${escapeAttr(questionnaireDraft.likedOther)}" oninput="setOtherOpinion('likedOther', this.value)" /></div>
           </div>
-
           <div style="margin-top:12px;">
             <label style="display:block;font-size:0.82rem;font-weight:800;color:#92400e;margin-bottom:4px;">What do you want to improve next time? (sets your landing page reminder)</label>
-            <div class="focus-chip-grid">
-              ${IMPROVE_OPTIONS.map(opt => `
-                <button type="button" class="focus-chip ${questionnaireDraft.improve.includes(opt) ? 'active-improve' : ''}" data-refl-field="improve" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('improve', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>
-              `).join('')}
-            </div>
-            <div class="other-opinion-row">
-              <span class="other-opinion-tag">Other:</span>
-              <input type="text" class="other-opinion-input" placeholder="Type another area to focus on next time…" value="${escapeAttr(questionnaireDraft.improveOther)}" oninput="setOtherOpinion('improveOther', this.value)" />
-            </div>
+            <div class="focus-chip-grid">${IMPROVE_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.improve.includes(opt) ? 'active-improve' : ''}" data-refl-field="improve" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('improve', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>`).join('')}</div>
+            <div class="other-opinion-row"><span class="other-opinion-tag">Other:</span><input type="text" class="other-opinion-input" placeholder="Type another area to focus on next time…" value="${escapeAttr(questionnaireDraft.improveOther)}" oninput="setOtherOpinion('improveOther', this.value)" /></div>
           </div>
         </div>
       ` : '';
@@ -1938,12 +1881,7 @@
             <input id="checkinDate" type="date" value="${todayIso}" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;" />
           </div>
           <div class="task-list" id="taskList">
-            ${tasks.map((t, idx) => `
-              <label class="task-row" id="taskRow-${idx}">
-                <input type="checkbox" class="task-check" value="${escapeAttr(t)}" onchange="document.getElementById('taskRow-${idx}').classList.toggle('done', this.checked)" />
-                <span>${t}</span>
-              </label>
-            `).join('')}
+            ${tasks.map((t, idx) => `<label class="task-row" id="taskRow-${idx}"><input type="checkbox" class="task-check" value="${escapeAttr(t)}" onchange="document.getElementById('taskRow-${idx}').classList.toggle('done', this.checked)" /><span>${t}</span></label>`).join('')}
           </div>
           ${throwingLogSectionHtml}
           ${questionnaireSectionHtml}
@@ -1961,32 +1899,12 @@
                   <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Session Ratings</th><th>Liked</th><th>Improve Next</th><th>Notes</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => {
                     const tl = c.throwingLog;
-                    const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '')
-                      ? `${escapeAttr(tl.date || '')}: ${escapeAttr(tl.throwsCount || 0)} throws (pre ${escapeAttr(tl.fatigueBefore || '—')} / post ${escapeAttr(tl.fatigueAfter || '—')})`
-                      : '—';
+                    const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '') ? `${escapeAttr(tl.date || '')}: ${escapeAttr(tl.throwsCount || 0)} throws (pre ${escapeAttr(tl.fatigueBefore || '—')} / post ${escapeAttr(tl.fatigueAfter || '—')})` : '—';
                     const q = c.sessionQuestionnaire;
-                    const qText = q && (q.command || q.offspeed || q.armFeel || q.execution || q.tempo)
-                      ? `FB ${escapeAttr(q.command || '—')} · OS ${escapeAttr(q.offspeed || '—')} · Arm ${escapeAttr(q.armFeel || '—')} · Exec ${escapeAttr(q.execution || '—')} (${escapeAttr(q.tempo || '—')})`
-                      : '—';
-                    const likedParts = [
-                      ...(Array.isArray(q?.liked) ? q.liked : []),
-                      ...(q?.likedOther ? [`Other: ${q.likedOther}`] : [])
-                    ];
-                    const likedText = likedParts.length ? likedParts.map(escapeAttr).join(', ') : '—';
-                    const improveParts = [
-                      ...(Array.isArray(q?.improve) ? q.improve : []),
-                      ...(q?.improveOther ? [`Other: ${q.improveOther}`] : [])
-                    ];
-                    const improveText = improveParts.length ? improveParts.map(escapeAttr).join(', ') : '—';
-                    return `<tr>
-                      <td>${escapeAttr(c.date || '')}</td>
-                      <td>${(c.completedTasks || []).length} task(s)</td>
-                      <td>${tlText}</td>
-                      <td>${qText}</td>
-                      <td style="white-space:normal;">${likedText}</td>
-                      <td style="white-space:normal;">${improveText}</td>
-                      <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
-                    </tr>`;
+                    const qText = q && (q.command || q.offspeed || q.armFeel || q.execution || q.tempo) ? `FB ${escapeAttr(q.command || '—')} · OS ${escapeAttr(q.offspeed || '—')} · Arm ${escapeAttr(q.armFeel || '—')} · Exec ${escapeAttr(q.execution || '—')} (${escapeAttr(q.tempo || '—')})` : '—';
+                    const likedParts = [...(Array.isArray(q?.liked) ? q.liked : []), ...(q?.likedOther ? [`Other: ${q.likedOther}`] : [])];
+                    const improveParts = [...(Array.isArray(q?.improve) ? q.improve : []), ...(q?.improveOther ? [`Other: ${q.improveOther}`] : [])];
+                    return `<tr><td>${escapeAttr(c.date || '')}</td><td>${(c.completedTasks || []).length} task(s)</td><td>${tlText}</td><td>${qText}</td><td style="white-space:normal;">${likedParts.length ? likedParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${improveParts.length ? improveParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td></tr>`;
                   }).join('')}</tbody>
                 </table>
               </div>
@@ -2001,15 +1919,11 @@
             Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong> · Hometown: ${p.hometown || '—'} · Prev: ${p.prevSchool || '—'}
           </div>
         </div>
-
+        ${teamFocusCardHtml}
         ${focusRemindersHtml}
-
         ${coachRefSectionHtml}
-
         ${throwingSectionHtml}
-
         ${workloadSectionHtml}
-
         <div class="card">
           <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log (Vitruve VBT)</h3>
           <form id="liftForm" class="lift-form">
@@ -2021,9 +1935,7 @@
             <input name="velocity" type="number" step="0.01" min="0" placeholder="Speed (m/s)" />
             <button class="btn btn-crimson" type="submit">Add Log</button>
           </form>
-          <div style="margin-bottom:10px;">
-            <span id="liftStatus" class="status-note" style="margin-left:0;"></span>
-          </div>
+          <div style="margin-bottom:10px;"><span id="liftStatus" class="status-note" style="margin-left:0;"></span></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight (lbs)</th><th>Speed (m/s)</th></tr></thead>
@@ -2034,22 +1946,42 @@
                 const vel = parseFloat(l.velocity);
                 const isLoadPr = !Number.isNaN(wt) && wt === best.maxWeight;
                 const isVbtPr = !Number.isNaN(vel) && vel === best.maxVel;
-                return `<tr>
-                  <td><strong>${escapeAttr(l.exercise)}</strong></td>
-                  <td>${escapeAttr(l.date || '')}</td>
-                  <td>${escapeAttr(l.sets || '—')}</td>
-                  <td>${escapeAttr(l.reps || '—')}</td>
-                  <td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load">Load PR</span>' : ''}</td>
-                  <td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt">VBT PR</span>' : ''}</td>
-                </tr>`;
+                return `<tr><td><strong>${escapeAttr(l.exercise)}</strong></td><td>${escapeAttr(l.date || '')}</td><td>${escapeAttr(l.sets || '—')}</td><td>${escapeAttr(l.reps || '—')}</td><td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load">Load PR</span>' : ''}</td><td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt">VBT PR</span>' : ''}</td></tr>`;
               }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lift or VBT logs saved yet.</td></tr>'}</tbody>
             </table>
           </div>
         </div>
       `;
 
+      if (teamFocusText && !isTeamFocusAcked) {
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In Team Focus', () => {
+          const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
+          postToAppsScript({
+            action: 'ackTeamFocus',
+            date: todayIso,
+            ackedAt: entry.ackedAt,
+            playerNum: p.num,
+            playerName: `${p.first} ${p.last}`,
+            focusText: teamFocusText
+          });
+          renderTeamFocusEditor();
+          renderPlayerHub();
+        });
+      }
+
       if (latestReminders && !isReminderAcked) {
-        setupHoldAckButton(p.num, latestReminders.reminderKey, `${p.first} ${p.last}`, todayIso);
+        setupHoldButton('holdAckBtn', 'holdAckFill', 'holdAckLabel', 'Hold to Lock In Focus', () => {
+          const ackEntry = saveReminderAck(p.num, latestReminders.reminderKey, todayIso);
+          postToAppsScript({
+            action: 'ackReminder',
+            date: todayIso,
+            ackedAt: ackEntry.ackedAt,
+            playerNum: p.num,
+            playerName: `${p.first} ${p.last}`,
+            reminderKey: latestReminders.reminderKey
+          });
+          renderPlayerHub();
+        });
       }
 
       const saveCoachRefBtn = document.getElementById('saveCoachRefBtn');
@@ -2058,33 +1990,21 @@
           const refStatus = document.getElementById('coachRefStatus');
           const cueTitle = (document.getElementById('coachCueTitle').value || '').trim();
           const youtubeUrl = (document.getElementById('coachYoutubeUrl').value || '').trim();
-          const ytEmbed = parseYouTubeEmbedUrl(youtubeUrl);
-
-          if (!ytEmbed) {
+          if (!parseYouTubeEmbedUrl(youtubeUrl)) {
             refStatus.className = 'status-note status-warn';
             refStatus.textContent = 'Enter a valid YouTube watch, shorts, or youtu.be link.';
             return;
           }
-
           saveCoachRefBtn.disabled = true;
           refStatus.className = 'status-note';
           refStatus.textContent = 'Saving link…';
-
-          const stamp = new Date().toISOString();
           const entry = {
-            action: 'saveCoachRef',
-            date: todayIso,
-            submittedAt: stamp,
-            playerNum: p.num,
-            playerName: `${p.first} ${p.last}`,
-            cueTitle: cueTitle || 'YouTube Mechanical Cue',
-            typeLabel: 'YouTube Cue',
-            youtubeUrl
+            action: 'saveCoachRef', date: todayIso, submittedAt: new Date().toISOString(),
+            playerNum: p.num, playerName: `${p.first} ${p.last}`,
+            cueTitle: cueTitle || 'YouTube Mechanical Cue', typeLabel: 'YouTube Cue', youtubeUrl
           };
-
           saveCoachRefLocal(p.num, entry);
           const res = await postToAppsScript(entry);
-
           saveCoachRefBtn.disabled = false;
           renderPlayerHub();
           const updatedStatus = document.getElementById('coachRefStatus');
@@ -2112,8 +2032,7 @@
           ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].some(k => Boolean(questionnaireDraft[k])) ||
           (questionnaireDraft.liked && questionnaireDraft.liked.length > 0) ||
           (questionnaireDraft.improve && questionnaireDraft.improve.length > 0) ||
-          Boolean(likedOtherTrim) ||
-          Boolean(improveOtherTrim)
+          Boolean(likedOtherTrim) || Boolean(improveOtherTrim)
         );
 
         if (!checked.length && !hasThrowingLog && !hasQuestionnaire && !feedback) {
@@ -2124,56 +2043,31 @@
 
         const completedTasks = [...checked];
         const throwingLog = hasThrowingMatrix ? {
-          date: activeDay,
-          assignment: tRow ? formatThrowingLabel(tRow[activeDay]) : 'throwing',
-          throwsCount: throwsVal,
-          fatigueBefore: preVal,
-          fatigueAfter: postVal
+          date: activeDay, assignment: tRow ? formatThrowingLabel(tRow[activeDay]) : 'throwing',
+          throwsCount: throwsVal, fatigueBefore: preVal, fatigueAfter: postVal
         } : null;
-
-        if (hasThrowingLog) {
-          completedTasks.push(
-            `Throwing Log (${activeDay}): ${throwsVal || 0} throws · Fatigue ${preVal || '—'} -> ${postVal || '—'}`
-          );
-        }
+        if (hasThrowingLog) completedTasks.push(`Throwing Log (${activeDay}): ${throwsVal || 0} throws · Fatigue ${preVal || '—'} -> ${postVal || '—'}`);
 
         const sessionQuestionnaire = showQuestionnaire ? {
-          date: activeDay,
-          type: activeDayKey,
-          command: questionnaireDraft.command,
-          offspeed: questionnaireDraft.offspeed,
-          armFeel: questionnaireDraft.armFeel,
-          tempo: questionnaireDraft.tempo,
-          execution: questionnaireDraft.execution,
-          liked: [...(questionnaireDraft.liked || [])],
-          likedOther: likedOtherTrim,
-          improve: [...(questionnaireDraft.improve || [])],
-          improveOther: improveOtherTrim
+          date: activeDay, type: activeDayKey,
+          command: questionnaireDraft.command, offspeed: questionnaireDraft.offspeed,
+          armFeel: questionnaireDraft.armFeel, tempo: questionnaireDraft.tempo, execution: questionnaireDraft.execution,
+          liked: [...(questionnaireDraft.liked || [])], likedOther: likedOtherTrim,
+          improve: [...(questionnaireDraft.improve || [])], improveOther: improveOtherTrim
         } : null;
-
         if (hasQuestionnaire) {
-          completedTasks.push(
-            `${activeDayKey === 'live' ? 'Live' : 'Bullpen'} Questionnaire (${activeDay}): FB ${questionnaireDraft.command || '—'}, OS ${questionnaireDraft.offspeed || '—'}, Arm ${questionnaireDraft.armFeel || '—'}, Exec ${questionnaireDraft.execution || '—'}, Tempo ${questionnaireDraft.tempo || '—'}`
-          );
+          completedTasks.push(`${activeDayKey === 'live' ? 'Live' : 'Bullpen'} Questionnaire (${activeDay}): FB ${questionnaireDraft.command || '—'}, OS ${questionnaireDraft.offspeed || '—'}, Arm ${questionnaireDraft.armFeel || '—'}, Exec ${questionnaireDraft.execution || '—'}, Tempo ${questionnaireDraft.tempo || '—'}`);
         }
 
-        const stamp = new Date().toISOString();
         const payload = {
-          date,
-          submittedAt: stamp,
-          playerNum: p.num,
-          playerName: `${p.first} ${p.last}`,
-          groupId: p.groupId,
-          completedTasks,
-          throwingLog,
-          sessionQuestionnaire,
-          feedback
+          date, submittedAt: new Date().toISOString(),
+          playerNum: p.num, playerName: `${p.first} ${p.last}`, groupId: p.groupId,
+          completedTasks, throwingLog, sessionQuestionnaire, feedback
         };
 
         btn.disabled = true;
         statusEl.className = 'status-note';
         statusEl.textContent = 'Sending to Coach…';
-
         saveCheckinLocal(p.num, payload);
         const res = await postToAppsScript(payload);
 
@@ -2193,28 +2087,18 @@
         e.preventDefault();
         const fd = new FormData(e.target);
         const entry = {
-          action: 'saveLift',
-          playerNum: p.num,
-          playerName: `${p.first} ${p.last}`,
-          groupId: p.groupId,
-          exercise: String(fd.get('exercise') || '').trim(),
-          date: String(fd.get('date') || todayIso),
-          sets: String(fd.get('sets') || '').trim(),
-          reps: String(fd.get('reps') || '').trim(),
-          weight: String(fd.get('weight') || '').trim(),
-          velocity: String(fd.get('velocity') || '').trim()
+          action: 'saveLift', playerNum: p.num, playerName: `${p.first} ${p.last}`, groupId: p.groupId,
+          exercise: String(fd.get('exercise') || '').trim(), date: String(fd.get('date') || todayIso),
+          sets: String(fd.get('sets') || '').trim(), reps: String(fd.get('reps') || '').trim(),
+          weight: String(fd.get('weight') || '').trim(), velocity: String(fd.get('velocity') || '').trim()
         };
-
         savePlayerLift(p.num, entry);
         const res = await postToAppsScript(entry);
-
         renderPlayerHub();
         const liftStatusEl = document.getElementById('liftStatus');
         if (liftStatusEl) {
           liftStatusEl.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
-          liftStatusEl.textContent = res.ok
-            ? `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}`
-            : `Saved locally (${res.error})`;
+          liftStatusEl.textContent = res.ok ? `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}` : `Saved locally (${res.error})`;
         }
       });
     }
@@ -2240,6 +2124,7 @@
 
     function renderAll() {
       renderBanner();
+      renderTeamFocusEditor();
       renderRoster();
       renderGroups();
       renderPractice();
@@ -2262,10 +2147,24 @@
       status.textContent = res.ok ? 'Banner updated & synced!' : 'Saved on this device';
     });
 
+    document.getElementById('saveTeamFocusBtn').addEventListener('click', async () => {
+      const input = document.getElementById('teamFocusInput');
+      const status = document.getElementById('teamFocusStatus');
+      const msg = (input.value || '').trim();
+      localStorage.setItem(TEAM_FOCUS_KEY, msg);
+      state.dailyTeamFocus = msg;
+      renderTeamFocusEditor();
+      status.className = 'status-note';
+      status.textContent = 'Saving…';
+      const res = await postToAppsScript({ action: 'saveTeamFocus', dailyTeamFocus: msg });
+      status.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
+      status.textContent = res.ok
+        ? (msg ? 'Team Focus posted & synced!' : 'Team Focus cleared!')
+        : 'Saved on this device';
+    });
+
     document.querySelectorAll('#coachNavTabs .tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectTab(btn.dataset.tab);
-      });
+      btn.addEventListener('click', () => { selectTab(btn.dataset.tab); });
     });
 
     document.getElementById('playerPracticeTabBtn').addEventListener('click', () => {
@@ -2308,9 +2207,7 @@
 
     document.getElementById('modeBtn').addEventListener('click', () => {
       isCoachView = !isCoachView;
-      if (!isCoachView) {
-        selectedPlayerNum = null;
-      }
+      if (!isCoachView) selectedPlayerNum = null;
       applyViewMode();
     });
 
