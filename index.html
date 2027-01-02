@@ -194,6 +194,24 @@
       border-color: var(--crimson);
     }
 
+    /* Language Toggle Pill */
+    .lang-toggle-btn {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .lang-toggle-btn:hover {
+      border-color: var(--turquoise);
+      background: #e6f7f8;
+    }
+
     /* No Cap Stamp Animation */
     .lockin-stamp-overlay {
       display: inline-flex;
@@ -971,6 +989,29 @@
     const COACH_REFS_KEY = 'nmjc_thunderbirds_hub_v9_coach_refs';
     const REMINDER_ACKS_KEY = 'nmjc_thunderbirds_hub_v9_reminder_acks';
 
+    // Default player languages: Spanish (es) & Korean (ko); all others default to English (en)
+    const SPANISH_PLAYER_NUMS = new Set([3, 4, 5, 9, 13, 16, 22, 25, 42]);
+    const KOREAN_PLAYER_NUMS = new Set([26, 36]);
+    const LANG_CYCLE = ['en', 'es', 'ko'];
+    let playerLangOverrides = {};
+
+    function getPlayerLang(num) {
+      const k = String(num);
+      if (playerLangOverrides[k]) return playerLangOverrides[k];
+      const n = Number(num);
+      if (KOREAN_PLAYER_NUMS.has(n)) return 'ko';
+      if (SPANISH_PLAYER_NUMS.has(n)) return 'es';
+      return 'en';
+    }
+
+    function cyclePlayerLang(num) {
+      const k = String(num);
+      const cur = getPlayerLang(num);
+      const next = LANG_CYCLE[(LANG_CYCLE.indexOf(cur) + 1) % LANG_CYCLE.length];
+      playerLangOverrides[k] = next;
+      renderPlayerHub();
+    }
+
     const THROWING_NOTES = {
       bullpen: 'Bullpen session — pitch counts, intent & mechanical cues per pitching coach.',
       live: 'Live BP / hitters — monitor stress, recovery & command.',
@@ -978,6 +1019,24 @@
       light_catch: 'Light catch play — flush arm & focus on clean release.',
       recovery: 'Recovery day — band work, mobility & light flush.',
       off: 'Off day from throwing — rest & soft-tissue care.'
+    };
+
+    const THROWING_NOTES_ES = {
+      bullpen: 'Sesión de bullpen — conteo de lanzamientos, intención y ajustes con el coach de pitcheo.',
+      live: 'Live BP / bateadores — controlar estrés, recuperación y comando.',
+      long_toss: 'Progresión de long toss — aumentar distancia suavemente, terminar en línea.',
+      light_catch: 'Catch suave — soltar el brazo y enfocarse en una mecánica limpia.',
+      recovery: 'Día de recuperación — trabajo con bandas, movilidad y soltar brazo.',
+      off: 'Día libre de lanzar — descanso y cuidado muscular.'
+    };
+
+    const THROWING_NOTES_KO = {
+      bullpen: '불펜 세션 — 투구 수, 의도 및 투수코치 메카닉 큐 확인.',
+      live: '라이브 BP / 타자 상대 — 스트레스, 회복 및 커맨드 관리.',
+      long_toss: '롱토스 진행 — 거리를 부드럽게 늘리고 라인 유지.',
+      light_catch: '가벼운 캐치볼 — 팔 털기 및 깔끔한 릴리스 집중.',
+      recovery: '회복일 — 밴드 운동, 가동성 및 가벼운 회복.',
+      off: '투구 휴식일 — 휴식 및 컨디션 관리.'
     };
 
     const LIKED_OPTIONS = [
@@ -989,6 +1048,24 @@
       'Held runners / PFP'
     ];
 
+    const LIKED_OPTIONS_ES = {
+      'Attacked the zone': 'Ataqué la zona',
+      'Fastball life / carry': 'Vida / carry de la recta',
+      'Offspeed shape / finish': 'Forma / final del offspeed',
+      'Controlled tempo': 'Buen ritmo / tempo',
+      'Competed / stayed composed': 'Competí / mantuve la calma',
+      'Held runners / PFP': 'Control de corredores / PFP'
+    };
+
+    const LIKED_OPTIONS_KO = {
+      'Attacked the zone': '존을 공격적으로 공략',
+      'Fastball life / carry': '직구 구위 / 무브먼트',
+      'Offspeed shape / finish': '변화구 궤적 / 마무리',
+      'Controlled tempo': '안정된 템포',
+      'Competed / stayed composed': '침착한 승부',
+      'Held runners / PFP': '주자 견제 / PFP'
+    };
+
     const IMPROVE_OPTIONS = [
       'First-pitch strikes',
       'Fastball command (glove side)',
@@ -997,6 +1074,30 @@
       'Stay through front side',
       'Slow down with runners on'
     ];
+
+    const IMPROVE_OPTIONS_ES = {
+      'First-pitch strikes': 'Strikes en el primer pitcheo',
+      'Fastball command (glove side)': 'Comando de recta (lado del guante)',
+      'Fastball command (arm side)': 'Comando de recta (lado del brazo)',
+      'Offspeed consistency': 'Consistencia en el offspeed',
+      'Stay through front side': 'Mantenerme firme adelante',
+      'Slow down with runners on': 'Bajar el ritmo con corredores'
+    };
+
+    const IMPROVE_OPTIONS_KO = {
+      'First-pitch strikes': '초구 스트라이크',
+      'Fastball command (glove side)': '직구 커맨드 (글러브 사이드)',
+      'Fastball command (arm side)': '직구 커맨드 (암 사이드)',
+      'Offspeed consistency': '변화구 일관성',
+      'Stay through front side': '프론트 사이드 버티기',
+      'Slow down with runners on': '주자 있을 때 템포 조절'
+    };
+
+    function translateChip(opt, lang) {
+      if (lang === 'es') return LIKED_OPTIONS_ES[opt] || IMPROVE_OPTIONS_ES[opt] || opt;
+      if (lang === 'ko') return LIKED_OPTIONS_KO[opt] || IMPROVE_OPTIONS_KO[opt] || opt;
+      return opt;
+    }
 
     const FALLBACK_DATA = {
       bannerMessage: DEFAULT_BANNER_MESSAGE,
@@ -1314,7 +1415,6 @@
           localStorage.setItem(TEAM_FOCUS_KEY, data.dailyTeamFocus.trim());
         }
 
-        // Merge sheet ReminderAcks
         const localAcks = getReminderAcks();
         Object.entries(state.reminderAcksByPlayer || {}).forEach(([num, sheetAck]) => {
           if (!sheetAck || !sheetAck.reminderKey) return;
@@ -1323,7 +1423,6 @@
         });
         localStorage.setItem(REMINDER_ACKS_KEY, JSON.stringify(localAcks));
 
-        // Merge sheet TeamFocusAcks
         const localTeamAcks = getTeamFocusAcks();
         Object.entries(state.teamFocusAcksByPlayer || {}).forEach(([num, sheetAck]) => {
           if (!sheetAck || !sheetAck.focusText) return;
@@ -1512,10 +1611,17 @@
     function syncQuestionnaireBadge() {
       const badge = document.getElementById('questionnaireBadge');
       if (!badge) return;
+      const lang = selectedPlayerNum ? getPlayerLang(selectedPlayerNum) : 'en';
       const rated = ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].filter(k => Boolean(questionnaireDraft[k])).length;
       const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0) +
         (questionnaireDraft.likedOther.trim() ? 1 : 0) + (questionnaireDraft.improveOther.trim() ? 1 : 0);
-      badge.textContent = rated === 5 && reflCount > 0 ? `Ready (${rated}/5 + ${reflCount} notes)` : `${rated}/5 Rated · ${reflCount} Notes`;
+      if (lang === 'es') {
+        badge.textContent = rated === 5 && reflCount > 0 ? `Listo (${rated}/5 + ${reflCount} notas)` : `${rated}/5 Calif. · ${reflCount} Notas`;
+      } else if (lang === 'ko') {
+        badge.textContent = rated === 5 && reflCount > 0 ? `완료 (${rated}/5 · 메모 ${reflCount})` : `${rated}/5 평가 · 메모 ${reflCount}`;
+      } else {
+        badge.textContent = rated === 5 && reflCount > 0 ? `Ready (${rated}/5 + ${reflCount} notes)` : `${rated}/5 Rated · ${reflCount} Notes`;
+      }
     }
 
     function getReminderAcks() {
@@ -1597,7 +1703,7 @@
       return bests;
     }
 
-    function buildPlayerTasks(player, groupPractice, hasThrowingMatrix) {
+    function buildPlayerTasks(player, groupPractice, hasThrowingMatrix, lang) {
       const tasks = [];
       groupPractice.forEach(item => {
         const timeStr = formatPracticeTime(item.time);
@@ -1605,8 +1711,13 @@
         tasks.push(`${dayLabel}${timeStr ? ' ' + timeStr : ''}: ${item.title}${item.notes ? ' — ' + item.notes : ''}`);
       });
       if (hasThrowingMatrix) tasks.push('Armored Heat');
+      else if (lang === 'es') tasks.push('Catch diario / Trabajo defensivo de posición');
+      else if (lang === 'ko') tasks.push('일일 캐치볼 / 포지션 수비 훈련');
       else tasks.push('Daily Position Catch Play / Defensive Work');
-      tasks.push('Mobility & Weight Room Work');
+
+      if (lang === 'es') tasks.push('Movilidad y trabajo en el gimnasio');
+      else if (lang === 'ko') tasks.push('모빌리티 및 웨이트 트레이닝');
+      else tasks.push('Mobility & Weight Room Work');
       return tasks;
     }
 
@@ -1655,7 +1766,7 @@
       `).join('');
     }
 
-    function setupHoldButton(btnId, fillId, labelId, defaultText, onComplete) {
+    function setupHoldButton(btnId, fillId, labelId, defaultText, lang, onComplete) {
       const btn = document.getElementById(btnId);
       const fill = document.getElementById(fillId);
       const label = document.getElementById(labelId);
@@ -1680,19 +1791,27 @@
         fill.style.width = pct + '%';
 
         if (pct < 100) {
-          if (pct < 40) {
-            label.textContent = `Checking the vibes… ${Math.round(pct)}%`;
-          } else if (pct < 80) {
-            label.textContent = `Almost official… ${Math.round(pct)}%`;
+          if (lang === 'es') {
+            if (pct < 40) label.textContent = `Chequeando las vibras… ${Math.round(pct)}%`;
+            else if (pct < 80) label.textContent = `Casi oficial… ${Math.round(pct)}%`;
+            else label.textContent = `Asegurando… ${Math.round(pct)}%`;
+          } else if (lang === 'ko') {
+            if (pct < 40) label.textContent = `분위기 확인 중… ${Math.round(pct)}%`;
+            else if (pct < 80) label.textContent = `거의 완료… ${Math.round(pct)}%`;
+            else label.textContent = `고정 중… ${Math.round(pct)}%`;
           } else {
-            label.textContent = `Locking it in… ${Math.round(pct)}%`;
+            if (pct < 40) label.textContent = `Checking the vibes… ${Math.round(pct)}%`;
+            else if (pct < 80) label.textContent = `Almost official… ${Math.round(pct)}%`;
+            else label.textContent = `Locking it in… ${Math.round(pct)}%`;
           }
           rafId = requestAnimationFrame(step);
         } else {
           completed = true;
           const stamp = document.createElement('div');
           stamp.className = 'lockin-stamp-overlay';
-          stamp.innerHTML = '<span>No Cap, Actually Locked In ✅</span>';
+          if (lang === 'es') stamp.innerHTML = '<span>¡Sin paja, bien enfocado! ✅</span>';
+          else if (lang === 'ko') stamp.innerHTML = '<span>구라 없이 진짜 집중 완료! ✅</span>';
+          else stamp.innerHTML = '<span>No Cap, Actually Locked In ✅</span>';
           btn.replaceWith(stamp);
 
           setTimeout(() => {
@@ -1726,6 +1845,12 @@
       const p = sortedRoster.find(i => Number(i.num) === Number(selectedPlayerNum));
       if (!p) { detailEl.innerHTML = ''; return; }
 
+      const lang = getPlayerLang(p.num);
+      const isEs = lang === 'es';
+      const isKo = lang === 'ko';
+      const langLabel = isKo ? 'KO / EN / ES' : (isEs ? 'ES / KO / EN' : 'EN / ES / KO');
+      const langToggleBtn = `<button type="button" class="lang-toggle-btn" onclick="cyclePlayerLang(${p.num})" title="Switch Language / Cambiar Idioma / 언어 변경">${langLabel}</button>`;
+
       const gMap = groupMap();
       const g = gMap[p.groupId];
       const todayIso = new Date().toISOString().slice(0, 10);
@@ -1739,42 +1864,46 @@
         (playerTeamAck && playerTeamAck.focusText === teamFocusText && String(playerTeamAck.date || '').slice(0, 10) === todayIso)
       );
 
+      const holdTeamBtnText = isKo ? '길게 눌러서 집중 완료' : (isEs ? 'Mantén presionado (Sin paja)' : 'Hold to Lock In (No Cap)');
       const teamFocusCardHtml = teamFocusText ? `
         <div class="team-focus-gate ${isTeamFocusAcked ? 'locked-in' : ''}" id="teamFocusGateCard">
           <div class="focus-reminders-head">
             <strong style="color:${isTeamFocusAcked ? '#166534' : 'var(--crimson-dark)'};">
-              ${isTeamFocusAcked ? 'Team Focus Locked In' : 'Daily Team Focus'} · ${escapeHtml(todayIso)}
+              ${isTeamFocusAcked
+                ? (isKo ? '오늘 팀 포커스 확인됨' : (isEs ? 'Enfoque del Equipo Confirmado' : 'Team Focus Locked In'))
+                : (isKo ? '오늘의 팀 포커스' : (isEs ? 'Enfoque Diario del Equipo' : 'Daily Team Focus'))} · ${escapeHtml(todayIso)}
             </strong>
             <span class="group-pill" style="${isTeamFocusAcked ? 'background:#dcfce7;color:#166534;border-color:#86efac;' : 'background:#fee2e2;color:#991b1b;border-color:#f87171;'}">
-              ${isTeamFocusAcked ? 'Unlocked' : 'Required to Continue'}
+              ${isTeamFocusAcked
+                ? (isKo ? '잠금 해제' : (isEs ? 'Desbloqueado' : 'Unlocked'))
+                : (isKo ? '확인 필수' : (isEs ? 'Obligatorio para Continuar' : 'Required to Continue'))}
             </span>
           </div>
           <div class="team-focus-message">${escapeHtml(teamFocusText)}</div>
           <div class="hold-ack-wrap">
             ${isTeamFocusAcked
-              ? `<span class="hold-ack-meta"><strong>No cap, actually locked in.</strong> Let's get to work!</span>`
+              ? `<span class="hold-ack-meta">${isKo ? '<strong>구라 없이 진짜 집중 완료!</strong> 시작하자!' : (isEs ? '<strong>¡Sin paja, bien enfocado!</strong> ¡A trabajar!' : "<strong>No cap, actually locked in.</strong> Let's get to work!")}</span>`
               : `<button type="button" id="holdTeamFocusBtn" class="hold-ack-btn">
                   <span class="hold-ack-fill" id="holdTeamFocusFill"></span>
-                  <span class="hold-ack-label" id="holdTeamFocusLabel">Hold to Lock In (No Cap)</span>
+                  <span class="hold-ack-label" id="holdTeamFocusLabel">${holdTeamBtnText}</span>
                 </button>
-                <span class="hold-ack-meta">Press &amp; hold until the bar fills to unlock your player profile.</span>`
+                <span class="hold-ack-meta">${isKo ? '게이지가 찰 때까지 길게 눌러 프로필을 여세요.' : (isEs ? 'Mantén presionado hasta que se llene la barra para abrir tu perfil.' : 'Press &amp; hold until the bar fills to unlock your player profile.')}</span>`
             }
           </div>
         </div>
       ` : '';
 
-      // Gate the profile for players until they acknowledge Daily Team Focus
       if (teamFocusText && !isTeamFocusAcked && !isCoachView) {
         detailEl.innerHTML = `
           <div class="card" style="margin-bottom:12px;">
-            <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+            <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span> ${langToggleBtn}</h3>
             <div style="color:var(--muted);font-size:0.9rem;">
-              Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong>
+              Pos: <strong>${p.pos}</strong> · ${isKo ? '학년' : (isEs ? 'Año' : 'Class')}: <strong>${p.classYear}</strong>
             </div>
           </div>
           ${teamFocusCardHtml}
         `;
-        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In (No Cap)', () => {
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', holdTeamBtnText, lang, () => {
           const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
           postToAppsScript({
             action: 'ackTeamFocus',
@@ -1801,7 +1930,7 @@
       const activeDay = selectedThrowingDay || dates[0];
       const activeDayKey = tRow ? normalizeThrowingKey(tRow[activeDay]) : 'off';
       const showQuestionnaire = hasThrowingMatrix && tRow && isQuestionnaireDay(activeDayKey);
-      const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix);
+      const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix, lang);
 
       const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
       const localCheckins = getCheckins()[String(p.num)] || [];
@@ -1825,21 +1954,21 @@
         <div class="focus-reminders-card ${isReminderAcked ? 'locked-in' : ''}" id="focusRemindersCard">
           <div class="focus-reminders-head">
             <strong style="color:${isReminderAcked ? '#166534' : '#92400e'};">
-              ${isReminderAcked ? 'Locked In' : 'Focus Reminders'} · From ${escapeHtml(latestReminders.type)} (${escapeHtml(latestReminders.date)})
+              ${isReminderAcked ? (isKo ? '확인 완료' : (isEs ? 'Confirmado' : 'Locked In')) : (isKo ? '집중 리마인더' : (isEs ? 'Recordatorios de Enfoque' : 'Focus Reminders'))} · ${escapeHtml(latestReminders.type)} (${escapeHtml(latestReminders.date)})
             </strong>
             <span class="group-pill" style="${isReminderAcked ? 'background:#dcfce7;color:#166534;border-color:#86efac;' : 'background:#fef3c7;color:#92400e;border-color:#f59e0b;'}">
-              ${isReminderAcked ? 'Acknowledged Today' : 'Action Required'}
+              ${isReminderAcked ? (isKo ? '오늘 확인됨' : (isEs ? 'Confirmado Hoy' : 'Acknowledged Today')) : (isKo ? '확인 필요' : (isEs ? 'Acción Requerida' : 'Action Required'))}
             </span>
           </div>
-          <ul class="focus-reminders-list">${latestReminders.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+          <ul class="focus-reminders-list">${latestReminders.items.map(item => `<li>${escapeHtml(translateChip(item, lang))}</li>`).join('')}</ul>
           <div class="hold-ack-wrap">
             ${isReminderAcked
-              ? `<span class="hold-ack-meta"><strong>No cap, actually locked in.</strong> Go execute!</span>`
+              ? `<span class="hold-ack-meta">${isKo ? '<strong>구라 없이 진짜 집중 완료!</strong> 실행하자!' : (isEs ? '<strong>¡Sin paja, bien enfocado!</strong> ¡A ejecutar!' : '<strong>No cap, actually locked in.</strong> Go execute!')}</span>`
               : `<button type="button" id="holdAckBtn" class="hold-ack-btn">
                   <span class="hold-ack-fill" id="holdAckFill"></span>
-                  <span class="hold-ack-label" id="holdAckLabel">Hold to Lock In (No Cap)</span>
+                  <span class="hold-ack-label" id="holdAckLabel">${holdTeamBtnText}</span>
                 </button>
-                <span class="hold-ack-meta">Press &amp; hold until the bar fills to acknowledge.</span>`
+                <span class="hold-ack-meta">${isKo ? '게이지가 찰 때까지 길게 눌러 확인하세요.' : (isEs ? 'Mantén presionado hasta que se llene la barra.' : 'Press &amp; hold until the bar fills to acknowledge.')}</span>`
             }
           </div>
         </div>
@@ -1867,12 +1996,12 @@
       const liftBests = getLiftBests(lifts);
 
       const armoredHeatButtonHtml = hasThrowingMatrix
-        ? `<div class="ah-launch-row"><a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat"><span>Open</span> <span class="ah-red">Armored</span> <span>Heat</span></a></div>`
+        ? `<div class="ah-launch-row"><a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat"><span>${isKo ? '열기' : (isEs ? 'Abrir' : 'Open')}</span> <span class="ah-red">Armored</span> <span>Heat</span></a></div>`
         : '';
 
       const coachRefSectionHtml = `
         <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 8px;">Coach Cues &amp; Reference Links</h3>
+          <h3 style="margin:0 0 8px;">${isKo ? '코치 영상 및 참고 링크' : (isEs ? 'Videos y Notas del Coach' : 'Coach Cues &amp; Reference Links')}</h3>
           ${isCoachView ? `
             <div class="coach-ref-form">
               <input id="coachCueTitle" type="text" placeholder="Cue / Title (e.g., Lead leg block)" />
@@ -1881,7 +2010,7 @@
             </div>
             <div style="margin-bottom:10px;"><span id="coachRefStatus" class="status-note" style="margin-left:0;"></span></div>
           ` : ''}
-          ${playerRefs.length ? `<div class="ref-list">${playerRefs.map(renderCoachRefCard).join('')}</div>` : '<p style="color:var(--muted);margin:0;font-size:0.9rem;">No reference links attached yet.</p>'}
+          ${playerRefs.length ? `<div class="ref-list">${playerRefs.map(renderCoachRefCard).join('')}</div>` : `<p style="color:var(--muted);margin:0;font-size:0.9rem;">${isKo ? '등록된 참고 링크가 없습니다.' : (isEs ? 'No hay videos o enlaces todavía.' : 'No reference links attached yet.')}</p>`}
         </div>
       `;
 
@@ -1890,7 +2019,9 @@
         if (tRow) {
           const dayKey = normalizeThrowingKey(tRow[activeDay]);
           const dayLabel = formatThrowingLabel(dayKey);
-          const dayNote = THROWING_NOTES[dayKey] || 'Follow assigned throwing progression.';
+          const dayNote = isKo
+            ? (THROWING_NOTES_KO[dayKey] || '배정된 투구 일정을 따르세요.')
+            : (isEs ? (THROWING_NOTES_ES[dayKey] || 'Sigue tu progresión de lanzamientos.') : (THROWING_NOTES[dayKey] || 'Follow assigned throwing progression.'));
           const calendarButtons = dates.map(d => {
             const k = normalizeThrowingKey(tRow[d]);
             return `<button type="button" class="cal-day-btn ${d === activeDay ? 'active' : ''}" onclick="selectThrowingDay('${escapeAttr(d)}')">
@@ -1900,8 +2031,8 @@
           }).join('');
           throwingSectionHtml = `
             <div class="card" style="margin-bottom:12px;">
-              <h3 style="margin:0 0 4px;">Throwing Calendar (${weekKey})</h3>
-              <div style="color:var(--muted);font-size:0.85rem;margin-bottom:8px;">Tap any day to see your assignment for that date.</div>
+              <h3 style="margin:0 0 4px;">${isKo ? '투구 캘린더' : (isEs ? 'Calendario de Lanzamientos' : 'Throwing Calendar')} (${weekKey})</h3>
+              <div style="color:var(--muted);font-size:0.85rem;margin-bottom:8px;">${isKo ? '날짜를 눌러 오늘의 투구 일정을 확인하세요.' : (isEs ? 'Toca cualquier fecha para ver tu asignación del día.' : 'Tap any day to see your assignment for that date.')}</div>
               <div class="cal-strip" role="group" aria-label="Player Throwing Calendar">${calendarButtons}</div>
               <div class="cal-spotlight">
                 <div>
@@ -1915,8 +2046,8 @@
         } else {
           throwingSectionHtml = `
             <div class="card" style="margin-bottom:12px;">
-              <h3 style="margin:0 0 8px;">Throwing Calendar (${weekKey})</h3>
-              <p style="color:var(--muted);margin:0;">Arm/Two-Way Profile — No throwing cells posted for this date range yet.</p>
+              <h3 style="margin:0 0 8px;">${isKo ? '투구 캘린더' : (isEs ? 'Calendario de Lanzamientos' : 'Throwing Calendar')} (${weekKey})</h3>
+              <p style="color:var(--muted);margin:0;">${isKo ? '이 기간에 등록된 투구 일정이 없습니다.' : (isEs ? 'Sin lanzamientos programados para estas fechas.' : 'Arm/Two-Way Profile — No throwing cells posted for this date range yet.')}</p>
             </div>
           `;
         }
@@ -1927,23 +2058,23 @@
         <div class="throw-log-box" id="throwingLogBox">
           <div class="throw-log-head">
             <div>
-              <strong style="font-size:0.95rem;">Throwing Log (${escapeHtml(activeDay)} · ${escapeHtml(assignedLabel)})</strong>
-              <div style="color:var(--muted);font-size:0.8rem;">Enter throws made and fatigue (1–10) before &amp; after.</div>
+              <strong style="font-size:0.95rem;">${isKo ? '투구 기록' : (isEs ? 'Registro de Lanzamientos' : 'Throwing Log')} (${escapeHtml(activeDay)} · ${escapeHtml(assignedLabel)})</strong>
+              <div style="color:var(--muted);font-size:0.8rem;">${isKo ? '투구 수와 전/후 피로도(1–10)를 입력하세요.' : (isEs ? 'Ingresa lanzamientos hechos y fatiga (1–10) antes y después.' : 'Enter throws made and fatigue (1–10) before &amp; after.')}</div>
             </div>
-            <span class="group-pill" id="throwingLogBadge">Pending</span>
+            <span class="group-pill" id="throwingLogBadge">${isKo ? '대기 중' : (isEs ? 'Pendiente' : 'Pending')}</span>
           </div>
           <div class="throw-log-grid">
             <div class="throw-log-field">
-              <label for="throwsCountInput">Pitches / Throws Made</label>
-              <input id="throwsCountInput" type="number" min="0" step="1" placeholder="e.g., 45" oninput="syncThrowingLogBadge()" />
+              <label for="throwsCountInput">${isKo ? '투구 수' : (isEs ? 'Pitcheos / Tiros Hechos' : 'Pitches / Throws Made')}</label>
+              <input id="throwsCountInput" type="number" min="0" step="1" placeholder="${isKo ? '예: 45' : (isEs ? 'ej., 45' : 'e.g., 45')}" oninput="syncThrowingLogBadge()" />
             </div>
             <div class="throw-log-field">
-              <label for="fatigueBeforeInput">Fatigue Before (1–10)</label>
-              <input id="fatigueBeforeInput" type="number" min="1" max="10" step="1" placeholder="1 = fresh, 10 = gassed" oninput="syncThrowingLogBadge()" />
+              <label for="fatigueBeforeInput">${isKo ? '투구 전 피로도 (1–10)' : (isEs ? 'Fatiga Antes (1–10)' : 'Fatigue Before (1–10)')}</label>
+              <input id="fatigueBeforeInput" type="number" min="1" max="10" step="1" placeholder="${isKo ? '1 = 상쾌, 10 = 방전' : (isEs ? '1 = fresco, 10 = cansado' : '1 = fresh, 10 = gassed')}" oninput="syncThrowingLogBadge()" />
             </div>
             <div class="throw-log-field">
-              <label for="fatigueAfterInput">Fatigue After (1–10)</label>
-              <input id="fatigueAfterInput" type="number" min="1" max="10" step="1" placeholder="1 = fresh, 10 = gassed" oninput="syncThrowingLogBadge()" />
+              <label for="fatigueAfterInput">${isKo ? '투구 후 피로도 (1–10)' : (isEs ? 'Fatiga Después (1–10)' : 'Fatigue After (1–10)')}</label>
+              <input id="fatigueAfterInput" type="number" min="1" max="10" step="1" placeholder="${isKo ? '1 = 상쾌, 10 = 방전' : (isEs ? '1 = fresco, 10 = cansado' : '1 = fresh, 10 = gassed')}" oninput="syncThrowingLogBadge()" />
             </div>
           </div>
         </div>
@@ -1952,41 +2083,52 @@
       const ratedCount = ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].filter(k => Boolean(questionnaireDraft[k])).length;
       const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0) +
         (questionnaireDraft.likedOther.trim() ? 1 : 0) + (questionnaireDraft.improveOther.trim() ? 1 : 0);
+      const qBadgeText = isKo
+        ? (ratedCount === 5 && reflCount > 0 ? `완료 (${ratedCount}/5 · 메모 ${reflCount})` : `${ratedCount}/5 평가 · 메모 ${reflCount}`)
+        : (isEs
+          ? (ratedCount === 5 && reflCount > 0 ? `Listo (${ratedCount}/5 + ${reflCount} notas)` : `${ratedCount}/5 Calif. · ${reflCount} Notas`)
+          : (ratedCount === 5 && reflCount > 0 ? `Ready (${ratedCount}/5 + ${reflCount} notes)` : `${ratedCount}/5 Rated · ${reflCount} Notes`));
+
       const questionnaireSectionHtml = showQuestionnaire ? `
         <div class="questionnaire-box" id="sessionQuestionnaireBox">
           <div class="throw-log-head">
             <div>
-              <strong style="font-size:0.95rem;">${activeDayKey === 'live' ? 'Live / Game' : 'Bullpen'} Questionnaire &amp; Reflection (${escapeHtml(activeDay)})</strong>
-              <div style="color:var(--muted);font-size:0.8rem;">Rate today’s session (1 = poor, 5 = sharp) and tag what went well vs. what to improve.</div>
+              <strong style="font-size:0.95rem;">${isKo ? (activeDayKey === 'live' ? '라이브 / 게임 설문 및 피드백' : '불펜 설문 및 피드백') : (isEs ? (activeDayKey === 'live' ? 'Cuestionario Live / Juego' : 'Cuestionario de Bullpen') : (activeDayKey === 'live' ? 'Live / Game Questionnaire &amp; Reflection' : 'Bullpen Questionnaire &amp; Reflection'))} (${escapeHtml(activeDay)})</strong>
+              <div style="color:var(--muted);font-size:0.8rem;">${isKo ? '오늘 세션(1–5)을 평가하고 잘된 점과 개선할 점을 선택하세요.' : (isEs ? 'Califica tu sesión (1 = bajo, 5 = excelente) y marca qué salió bien y qué mejorar.' : 'Rate today’s session (1 = poor, 5 = sharp) and tag what went well vs. what to improve.')}</div>
             </div>
-            <span class="group-pill" id="questionnaireBadge">${ratedCount === 5 && reflCount > 0 ? `Ready (${ratedCount}/5 + ${reflCount} notes)` : `${ratedCount}/5 Rated · ${reflCount} Notes`}</span>
+            <span class="group-pill" id="questionnaireBadge">${qBadgeText}</span>
           </div>
           <div class="q-grid">
-            <div class="q-item"><label>Fastball Command (1–5)</label><div class="q-scale">${buildRatingButtons('command', questionnaireDraft.command)}</div></div>
-            <div class="q-item"><label>Offspeed Feel (1–5)</label><div class="q-scale">${buildRatingButtons('offspeed', questionnaireDraft.offspeed)}</div></div>
-            <div class="q-item"><label>Arm Feel / Crispness (1–5)</label><div class="q-scale">${buildRatingButtons('armFeel', questionnaireDraft.armFeel)}</div></div>
-            <div class="q-item"><label>Overall Execution (1–5)</label><div class="q-scale">${buildRatingButtons('execution', questionnaireDraft.execution)}</div></div>
-            <div class="q-item"><label>Tempo &amp; Intent</label><div class="q-scale">${['Rushed', 'Locked In', 'Sluggish'].map(opt => `<button type="button" class="q-btn ${questionnaireDraft.tempo === opt ? 'active' : ''}" data-q-field="tempo" data-q-val="${opt}" onclick="setQuestionnaireValue('tempo', '${opt}')">${opt}</button>`).join('')}</div></div>
+            <div class="q-item"><label>${isKo ? '직구 커맨드 (1–5)' : (isEs ? 'Comando de Recta (1–5)' : 'Fastball Command (1–5)')}</label><div class="q-scale">${buildRatingButtons('command', questionnaireDraft.command)}</div></div>
+            <div class="q-item"><label>${isKo ? '변화구 느낌 (1–5)' : (isEs ? 'Sensación de Offspeed (1–5)' : 'Offspeed Feel (1–5)')}</label><div class="q-scale">${buildRatingButtons('offspeed', questionnaireDraft.offspeed)}</div></div>
+            <div class="q-item"><label>${isKo ? '팔 컨디션 (1–5)' : (isEs ? 'Sensación del Brazo (1–5)' : 'Arm Feel / Crispness (1–5)')}</label><div class="q-scale">${buildRatingButtons('armFeel', questionnaireDraft.armFeel)}</div></div>
+            <div class="q-item"><label>${isKo ? '전체 수행도 (1–5)' : (isEs ? 'Ejecución General (1–5)' : 'Overall Execution (1–5)')}</label><div class="q-scale">${buildRatingButtons('execution', questionnaireDraft.execution)}</div></div>
+            <div class="q-item"><label>${isKo ? '템포 및 의도' : (isEs ? 'Ritmo e Intención' : 'Tempo &amp; Intent')}</label><div class="q-scale">${['Rushed', 'Locked In', 'Sluggish'].map(opt => {
+              const lbl = isKo
+                ? (opt === 'Rushed' ? '급함' : (opt === 'Locked In' ? '집중됨' : '무거움'))
+                : (isEs ? (opt === 'Rushed' ? 'Acelerado' : (opt === 'Locked In' ? 'Enfocado' : 'Lento')) : opt);
+              return `<button type="button" class="q-btn ${questionnaireDraft.tempo === opt ? 'active' : ''}" data-q-field="tempo" data-q-val="${opt}" onclick="setQuestionnaireValue('tempo', '${opt}')">${lbl}</button>`;
+            }).join('')}</div></div>
           </div>
           <div style="margin-top:14px;">
-            <label style="display:block;font-size:0.82rem;font-weight:800;color:#166534;margin-bottom:4px;">What went well? (tap all that apply)</label>
-            <div class="focus-chip-grid">${LIKED_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.liked.includes(opt) ? 'active-good' : ''}" data-refl-field="liked" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('liked', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>`).join('')}</div>
-            <div class="other-opinion-row"><span class="other-opinion-tag">Other:</span><input type="text" class="other-opinion-input" placeholder="Your own take on what went well…" value="${escapeAttr(questionnaireDraft.likedOther)}" oninput="setOtherOpinion('likedOther', this.value)" /></div>
+            <label style="display:block;font-size:0.82rem;font-weight:800;color:#166534;margin-bottom:4px;">${isKo ? '잘된 점 (해당 항목 모두 선택)' : (isEs ? '¿Qué salió bien? (toca todas las que apliquen)' : 'What went well? (tap all that apply)')}</label>
+            <div class="focus-chip-grid">${LIKED_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.liked.includes(opt) ? 'active-good' : ''}" data-refl-field="liked" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('liked', '${escapeAttr(opt)}')">${escapeHtml(translateChip(opt, lang))}</button>`).join('')}</div>
+            <div class="other-opinion-row"><span class="other-opinion-tag">${isKo ? '기타:' : (isEs ? 'Otro:' : 'Other:')}</span><input type="text" class="other-opinion-input" placeholder="${isKo ? '잘된 점 직접 입력…' : (isEs ? 'Tu comentario sobre lo que salió bien…' : 'Your own take on what went well…')}" value="${escapeAttr(questionnaireDraft.likedOther)}" oninput="setOtherOpinion('likedOther', this.value)" /></div>
           </div>
           <div style="margin-top:12px;">
-            <label style="display:block;font-size:0.82rem;font-weight:800;color:#92400e;margin-bottom:4px;">What do you want to improve next time? (sets your landing page reminder)</label>
-            <div class="focus-chip-grid">${IMPROVE_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.improve.includes(opt) ? 'active-improve' : ''}" data-refl-field="improve" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('improve', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>`).join('')}</div>
-            <div class="other-opinion-row"><span class="other-opinion-tag">Other:</span><input type="text" class="other-opinion-input" placeholder="Type another area to focus on next time…" value="${escapeAttr(questionnaireDraft.improveOther)}" oninput="setOtherOpinion('improveOther', this.value)" /></div>
+            <label style="display:block;font-size:0.82rem;font-weight:800;color:#92400e;margin-bottom:4px;">${isKo ? '다음에 개선할 점 (리마인더로 저장됨)' : (isEs ? '¿Qué quieres mejorar? (crea tu recordatorio para la próxima)' : 'What do you want to improve next time? (sets your landing page reminder)')}</label>
+            <div class="focus-chip-grid">${IMPROVE_OPTIONS.map(opt => `<button type="button" class="focus-chip ${questionnaireDraft.improve.includes(opt) ? 'active-improve' : ''}" data-refl-field="improve" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('improve', '${escapeAttr(opt)}')">${escapeHtml(translateChip(opt, lang))}</button>`).join('')}</div>
+            <div class="other-opinion-row"><span class="other-opinion-tag">${isKo ? '기타:' : (isEs ? 'Otro:' : 'Other:')}</span><input type="text" class="other-opinion-input" placeholder="${isKo ? '개선할 점 직접 입력…' : (isEs ? 'Otra área para mejorar la próxima vez…' : 'Type another area to focus on next time…')}" value="${escapeAttr(questionnaireDraft.improveOther)}" oninput="setOtherOpinion('improveOther', this.value)" /></div>
           </div>
         </div>
       ` : '';
 
       const workloadSectionHtml = `
         <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 6px;">Prescribed Workload Check-Off &amp; Feedback</h3>
+          <h3 style="margin:0 0 6px;">${isKo ? '일일 훈련 체크 및 피드백' : (isEs ? 'Registro de Trabajo Diario y Comentarios' : 'Prescribed Workload Check-Off &amp; Feedback')}</h3>
           ${armoredHeatButtonHtml}
           <div style="margin-bottom:10px;">
-            <label style="font-size:0.85rem;font-weight:700;">Date: </label>
+            <label style="font-size:0.85rem;font-weight:700;">${isKo ? '날짜:' : (isEs ? 'Fecha:' : 'Date:')} </label>
             <input id="checkinDate" type="date" value="${todayIso}" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;" />
           </div>
           <div class="task-list" id="taskList">
@@ -1994,18 +2136,18 @@
           </div>
           ${throwingLogSectionHtml}
           ${questionnaireSectionHtml}
-          <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Additional Notes for Coach (optional):</label>
-          <textarea id="playerFeedback" class="feedback-box" placeholder="Type any extra notes here…"></textarea>
+          <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">${isKo ? '코치에게 남길 메모 (선택):' : (isEs ? 'Notas adicionales para el Coach (opcional):' : 'Additional Notes for Coach (optional):')}</label>
+          <textarea id="playerFeedback" class="feedback-box" placeholder="${isKo ? '추가 메모를 입력하세요…' : (isEs ? 'Escribe cualquier nota extra aquí…' : 'Type any extra notes here…')}"></textarea>
           <div>
-            <button id="submitCheckinBtn" class="btn btn-crimson" type="button">Submit Completed Workload &amp; Feedback</button>
+            <button id="submitCheckinBtn" class="btn btn-crimson" type="button">${isKo ? '훈련 완료 및 피드백 제출' : (isEs ? 'Enviar Trabajo Completado y Notas' : 'Submit Completed Workload &amp; Feedback')}</button>
             <span id="checkinStatus" class="status-note"></span>
           </div>
           ${pastCheckins.length ? `
             <div style="margin-top:14px;">
-              <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions</div>
+              <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">${isKo ? '최근 제출 내역' : (isEs ? 'Envíos Recientes' : 'Recent Submissions')}</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Session Ratings</th><th>Liked</th><th>Improve Next</th><th>Notes</th></tr></thead>
+                  <thead><tr><th>${isKo ? '날짜' : (isEs ? 'Fecha' : 'Date')}</th><th>${isKo ? '완료' : (isEs ? 'Completado' : 'Completed')}</th><th>${isKo ? '투구 기록' : (isEs ? 'Lanzamientos' : 'Throwing Log')}</th><th>${isKo ? '세션 평가' : (isEs ? 'Calif. Sesión' : 'Session Ratings')}</th><th>${isKo ? '잘된 점' : (isEs ? 'Bien' : 'Liked')}</th><th>${isKo ? '개선점' : (isEs ? 'Mejorar' : 'Improve Next')}</th><th>${isKo ? '메모' : (isEs ? 'Notas' : 'Notes')}</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => {
                     const tl = c.throwingLog;
                     const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '') ? `${escapeAttr(tl.date || '')}: ${escapeAttr(tl.throwsCount || 0)} throws (pre ${escapeAttr(tl.fatigueBefore || '—')} / post ${escapeAttr(tl.fatigueAfter || '—')})` : '—';
@@ -2013,7 +2155,7 @@
                     const qText = q && (q.command || q.offspeed || q.armFeel || q.execution || q.tempo) ? `FB ${escapeAttr(q.command || '—')} · OS ${escapeAttr(q.offspeed || '—')} · Arm ${escapeAttr(q.armFeel || '—')} · Exec ${escapeAttr(q.execution || '—')} (${escapeAttr(q.tempo || '—')})` : '—';
                     const likedParts = [...(Array.isArray(q?.liked) ? q.liked : []), ...(q?.likedOther ? [`Other: ${q.likedOther}`] : [])];
                     const improveParts = [...(Array.isArray(q?.improve) ? q.improve : []), ...(q?.improveOther ? [`Other: ${q.improveOther}`] : [])];
-                    return `<tr><td>${escapeAttr(c.date || '')}</td><td>${(c.completedTasks || []).length} task(s)</td><td>${tlText}</td><td>${qText}</td><td style="white-space:normal;">${likedParts.length ? likedParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${improveParts.length ? improveParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td></tr>`;
+                    return `<tr><td>${escapeAttr(c.date || '')}</td><td>${(c.completedTasks || []).length} ${isKo ? '개' : (isEs ? 'tarea(s)' : 'task(s)')}</td><td>${tlText}</td><td>${qText}</td><td style="white-space:normal;">${likedParts.length ? likedParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${improveParts.length ? improveParts.map(escapeAttr).join(', ') : '—'}</td><td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td></tr>`;
                   }).join('')}</tbody>
                 </table>
               </div>
@@ -2023,9 +2165,9 @@
 
       detailEl.innerHTML = `
         <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span> ${langToggleBtn}</h3>
           <div style="color:var(--muted);font-size:0.9rem;">
-            Pos: <strong>${p.pos}</strong> · Class: <strong>${p.classYear}</strong> · Hometown: ${p.hometown || '—'} · Prev: ${p.prevSchool || '—'}
+            Pos: <strong>${p.pos}</strong> · ${isKo ? '학년' : (isEs ? 'Año' : 'Class')}: <strong>${p.classYear}</strong> · ${isKo ? '출신' : (isEs ? 'Ciudad' : 'Hometown')}: ${p.hometown || '—'} · ${isKo ? '전 소속' : (isEs ? 'Esc. Anterior' : 'Prev')}: ${p.prevSchool || '—'}
           </div>
         </div>
         ${teamFocusCardHtml}
@@ -2034,20 +2176,20 @@
         ${throwingSectionHtml}
         ${workloadSectionHtml}
         <div class="card">
-          <h3 style="margin:0 0 8px;">Weight Room &amp; PR Log (Vitruve VBT)</h3>
+          <h3 style="margin:0 0 8px;">${isKo ? '웨이트 및 PR 기록 (Vitruve VBT)' : (isEs ? 'Registro de Gimnasio y PRs (Vitruve VBT)' : 'Weight Room &amp; PR Log (Vitruve VBT)')}</h3>
           <form id="liftForm" class="lift-form">
-            <input name="exercise" placeholder="Exercise" required />
+            <input name="exercise" placeholder="${isKo ? '운동명' : (isEs ? 'Ejercicio' : 'Exercise')}" required />
             <input name="date" type="date" value="${todayIso}" required />
             <input name="sets" placeholder="Sets" />
             <input name="reps" placeholder="Reps" />
-            <input name="weight" type="number" step="any" min="0" placeholder="Weight (lbs)" />
-            <input name="velocity" type="number" step="0.01" min="0" placeholder="Speed (m/s)" />
-            <button class="btn btn-crimson" type="submit">Add Log</button>
+            <input name="weight" type="number" step="any" min="0" placeholder="${isKo ? '중량 (lbs)' : (isEs ? 'Peso (lbs)' : 'Weight (lbs)')}" />
+            <input name="velocity" type="number" step="0.01" min="0" placeholder="${isKo ? '속도 (m/s)' : (isEs ? 'Velocidad (m/s)' : 'Speed (m/s)')}" />
+            <button class="btn btn-crimson" type="submit">${isKo ? '추가' : (isEs ? 'Agregar' : 'Add Log')}</button>
           </form>
           <div style="margin-bottom:10px;"><span id="liftStatus" class="status-note" style="margin-left:0;"></span></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Exercise</th><th>Date</th><th>Sets</th><th>Reps</th><th>Weight (lbs)</th><th>Speed (m/s)</th></tr></thead>
+              <thead><tr><th>${isKo ? '운동명' : (isEs ? 'Ejercicio' : 'Exercise')}</th><th>${isKo ? '날짜' : (isEs ? 'Fecha' : 'Date')}</th><th>Sets</th><th>Reps</th><th>${isKo ? '중량 (lbs)' : (isEs ? 'Peso (lbs)' : 'Weight (lbs)')}</th><th>${isKo ? '속도 (m/s)' : (isEs ? 'Velocidad (m/s)' : 'Speed (m/s)')}</th></tr></thead>
               <tbody>${lifts.length ? lifts.map(l => {
                 const key = String(l.exercise || '').trim().toLowerCase();
                 const best = liftBests[key] || { maxWeight: -Infinity, maxVel: -Infinity };
@@ -2056,14 +2198,14 @@
                 const isLoadPr = !Number.isNaN(wt) && wt === best.maxWeight;
                 const isVbtPr = !Number.isNaN(vel) && vel === best.maxVel;
                 return `<tr><td><strong>${escapeAttr(l.exercise)}</strong></td><td>${escapeAttr(l.date || '')}</td><td>${escapeAttr(l.sets || '—')}</td><td>${escapeAttr(l.reps || '—')}</td><td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load">Load PR</span>' : ''}</td><td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt">VBT PR</span>' : ''}</td></tr>`;
-              }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lift or VBT logs saved yet.</td></tr>'}</tbody>
+              }).join('') : `<tr><td colspan="6" style="color:var(--muted);">${isKo ? '저장된 웨이트/VBT 기록이 없습니다.' : (isEs ? 'Aún no hay registros guardados.' : 'No lift or VBT logs saved yet.')}</td></tr>`}</tbody>
             </table>
           </div>
         </div>
       `;
 
       if (teamFocusText && !isTeamFocusAcked) {
-        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In (No Cap)', () => {
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', holdTeamBtnText, lang, () => {
           const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
           postToAppsScript({
             action: 'ackTeamFocus',
@@ -2079,7 +2221,7 @@
       }
 
       if (latestReminders && !isReminderAcked) {
-        setupHoldButton('holdAckBtn', 'holdAckFill', 'holdAckLabel', 'Hold to Lock In (No Cap)', () => {
+        setupHoldButton('holdAckBtn', 'holdAckFill', 'holdAckLabel', holdTeamBtnText, lang, () => {
           const ackEntry = saveReminderAck(p.num, latestReminders.reminderKey, todayIso);
           postToAppsScript({
             action: 'ackReminder',
@@ -2146,7 +2288,9 @@
 
         if (!checked.length && !hasThrowingLog && !hasQuestionnaire && !feedback) {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Check a task, log your throws/questionnaire, or add a note first.';
+          statusEl.textContent = isKo
+            ? '항목을 체크하거나 투구 기록/메모를 입력하세요.'
+            : (isEs ? 'Marca una tarea, registra tus tiros o escribe una nota primero.' : 'Check a task, log your throws/questionnaire, or add a note first.');
           return;
         }
 
@@ -2176,7 +2320,7 @@
 
         btn.disabled = true;
         statusEl.className = 'status-note';
-        statusEl.textContent = 'Sending to Coach…';
+        statusEl.textContent = isKo ? '코치에게 전송 중…' : (isEs ? 'Enviando al Coach…' : 'Sending to Coach…');
         saveCheckinLocal(p.num, payload);
         const res = await postToAppsScript(payload);
 
@@ -2188,7 +2332,9 @@
         const updatedStatus = document.getElementById('checkinStatus');
         if (updatedStatus) {
           updatedStatus.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
-          updatedStatus.textContent = res.ok ? 'Saved! Sent to your Coach Sheet.' : `Saved locally (${res.error})`;
+          updatedStatus.textContent = res.ok
+            ? (isKo ? '저장 완료! 코치 시트에 전송되었습니다.' : (isEs ? '¡Guardado! Enviado al Coach.' : 'Saved! Sent to your Coach Sheet.'))
+            : (isKo ? `로컬 저장됨 (${res.error})` : (isEs ? `Guardado localmente (${res.error})` : `Saved locally (${res.error})`));
         }
       });
 
@@ -2207,7 +2353,9 @@
         const liftStatusEl = document.getElementById('liftStatus');
         if (liftStatusEl) {
           liftStatusEl.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
-          liftStatusEl.textContent = res.ok ? `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}` : `Saved locally (${res.error})`;
+          liftStatusEl.textContent = res.ok
+            ? (isKo ? `${entry.exercise} 저장됨` : (isEs ? `Guardado ${entry.exercise}` : `Logged ${entry.exercise}${entry.velocity ? ` (${entry.velocity} m/s)` : ''}`))
+            : `Saved locally (${res.error})`;
         }
       });
     }
@@ -2216,11 +2364,14 @@
       const badge = document.getElementById('throwingLogBadge');
       const box = document.getElementById('throwingLogBox');
       if (!badge || !box) return;
+      const lang = selectedPlayerNum ? getPlayerLang(selectedPlayerNum) : 'en';
       const throwsVal = (document.getElementById('throwsCountInput')?.value || '').trim();
       const preVal = (document.getElementById('fatigueBeforeInput')?.value || '').trim();
       const postVal = (document.getElementById('fatigueAfterInput')?.value || '').trim();
       const filled = Boolean(throwsVal || preVal || postVal);
-      badge.textContent = filled ? 'Logged' : 'Pending';
+      badge.textContent = filled
+        ? (lang === 'ko' ? '기록됨' : (lang === 'es' ? 'Registrado' : 'Logged'))
+        : (lang === 'ko' ? '대기 중' : (lang === 'es' ? 'Pendiente' : 'Pending'));
       box.style.background = filled ? '#eefbf3' : '#f8fafc';
       box.style.borderLeftColor = filled ? '#16a34a' : 'var(--turquoise)';
     }
