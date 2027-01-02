@@ -162,34 +162,126 @@
     .history-type-pill.cue { background: #fef3c7; color: #92400e; }
     .history-type-pill.checkin { background: #fee2e2; color: #991b1b; }
 
-    /* Prescribed Lift Card */
-    .prescribed-lift-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    /* Prescribed Lift Cards & High-Contrast HUD Speed Callout */
+    .prescribed-lift-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
     .prescribed-lift-row {
       border: 1px solid var(--border);
-      border-left: 5px solid #0284c7;
-      border-radius: 10px;
-      padding: 12px 14px;
+      border-left: 6px solid #0284c7;
+      border-radius: 14px;
+      padding: 14px 16px;
       background: #f8fbff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .prescribed-lift-row.vbt-row {
+      border-left-color: #0f172a;
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
     }
     .prescribed-lift-row.logged {
       background: #eefbf3;
       border-left-color: #16a34a;
       border-color: #86efac;
     }
-    .prescribed-lift-head {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; margin-bottom: 6px;
+    .prescribed-lift-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
     }
-    .prescribed-lift-title { font-weight: 800; font-size: 0.96rem; color: var(--ink); }
-    .prescribed-lift-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    .prescribed-lift-info { flex: 1; min-width: 200px; }
+    .prescribed-lift-title { font-weight: 900; font-size: 1.08rem; color: var(--ink); letter-spacing: -0.01em; }
+    .prescribed-lift-meta { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+    .prescribed-lift-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+
+    /* Option #1: Dark Scoreboard HUD Speed Callout */
+    .vbt-hud-box {
+      position: relative;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      border: 2px solid var(--turquoise);
+      border-radius: 12px;
+      padding: 10px 16px;
+      min-width: 178px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 168, 181, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .vbt-hud-box.hud-threshold {
+      border-color: var(--gold);
+      box-shadow: 0 6px 18px rgba(242, 183, 5, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .vbt-hud-eyebrow {
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+    .vbt-hud-box.hud-threshold .vbt-hud-eyebrow { color: #fde68a; }
+    .vbt-hud-value {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(0, 168, 181, 0.55);
+    }
+    .vbt-hud-box.hud-threshold .vbt-hud-value {
+      text-shadow: 0 0 14px rgba(242, 183, 5, 0.55);
+    }
+    .vbt-hud-unit { font-size: 0.85rem; font-weight: 800; opacity: 0.85; margin-left: 2px; }
+    .vbt-hud-intent {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: rgba(0, 168, 181, 0.24);
+      color: #a5f3fc;
+      border: 1px solid rgba(0, 168, 181, 0.55);
+    }
+    .vbt-hud-box.hud-threshold .vbt-hud-intent {
+      background: rgba(242, 183, 5, 0.22);
+      color: #fef08a;
+      border-color: rgba(242, 183, 5, 0.65);
+    }
+
     .prescribed-inputs {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
       gap: 8px;
       align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
     }
     .prescribed-inputs input {
-      padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-size: 0.86rem;
+      padding: 10px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .prescribed-inputs input.vbt-input-field {
+      border: 2px solid #0f172a;
+      background: #f0f9ff;
+      font-weight: 800;
+    }
+    .prescribed-inputs input.vbt-input-field:focus {
+      outline: none;
+      border-color: var(--turquoise);
+      box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.22);
+    }
+    .prescribed-inputs button {
+      justify-content: center;
+      padding: 10px 14px;
+      font-weight: 800;
     }
 
     .lockin-stamp-overlay {
@@ -289,7 +381,7 @@
     }
 
     .pr-badge {
-      display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px;
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
       font-size: 0.7rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
     }
     .pr-load { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
@@ -757,11 +849,11 @@
         { day: 'Monday', time: '1:30 PM', title: 'Two-Way Split (Hitting + Pitching Prep)', groupId: 'g6', notes: 'Exclusively #18 Ellison #23 Brault #33 Warren #36 Yun' }
       ],
       prescribedLifts: [
-        { day: 'Monday', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetLoad: '80% 1RM', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
-        { day: 'Monday', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetLoad: 'RPE 8', trackVbt: true, notes: 'Target 0.65-0.75 m/s' },
-        { day: 'Monday', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetLoad: 'Heavy DB', trackVbt: false, notes: 'Control eccentric, full depth' },
-        { day: 'Monday', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetLoad: 'Heavy', trackVbt: false, notes: 'No torso twist' },
-        { day: 'Monday', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetLoad: 'Red Band', trackVbt: false, notes: 'Arm care finisher' }
+        { day: 'Monday', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetSpeed: '0.80+', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
+        { day: 'Monday', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetSpeed: '0.65-0.75', trackVbt: true, notes: 'Stay locked in the power window' },
+        { day: 'Monday', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetSpeed: '', trackVbt: false, notes: 'Control eccentric, full depth' },
+        { day: 'Monday', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetSpeed: '', trackVbt: false, notes: 'No torso twist' },
+        { day: 'Monday', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetSpeed: '', trackVbt: false, notes: 'Arm care finisher' }
       ],
       throwing: {
         '1/10 - 1/17': {
@@ -841,6 +933,30 @@
     function getPrescribedLiftsForPlayer(player) {
       const all = Array.isArray(state.prescribedLifts) ? state.prescribedLifts : [];
       return all.filter(item => matchesPrescribedTarget(item.target, player));
+    }
+
+    function renderVbtHudBox(rawSpeed, lang) {
+      const clean = String(rawSpeed || '').trim();
+      if (!clean) return '';
+      const isEs = lang === 'es', isKo = lang === 'ko';
+      const isThreshold = /\+$|faster|>=|or more|min/i.test(clean);
+      const displayVal = clean
+        .replace(/m\/s/gi, '')
+        .replace(/\s*-\s*/g, ' – ')
+        .trim();
+
+      const eyebrow = isKo ? '목표 속도' : (isEs ? 'VELOCIDAD META' : 'TARGET SPEED');
+      const intentText = isThreshold
+        ? (isKo ? '이상 OK ⚡' : (isEs ? 'O MÁS RÁPIDO ⚡' : 'OR FASTER ⚡'))
+        : (isKo ? '구간 유지' : (isEs ? 'EN LA ZONA' : 'STAY IN WINDOW'));
+
+      return `
+        <div class="vbt-hud-box ${isThreshold ? 'hud-threshold' : ''}">
+          <div class="vbt-hud-eyebrow">${eyebrow}</div>
+          <div class="vbt-hud-value">${escapeHtml(displayVal)}<span class="vbt-hud-unit">m/s</span></div>
+          <div class="vbt-hud-intent">${intentText}</div>
+        </div>
+      `;
     }
 
     function getBannerMessage() {
@@ -1664,35 +1780,41 @@
       const prescribedLiftCardHtml = prescribedForPlayer.length ? `
         <div class="card" style="margin-bottom:12px;">
           <h3 style="margin:0 0 4px;">${isKo ? '오늘의 배정 웨이트' : (isEs ? 'Rutina de Pesas Asignada' : "Today's Prescribed Lift")}</h3>
-          <div style="color:var(--muted);font-size:0.84rem;">${isKo ? '각 운동의 실제 기록을 입력하고 저장하세요. VBT 지정 운동만 속도(m/s)를 입력합니다.' : (isEs ? 'Registra lo que hiciste en cada ejercicio. Solo los marcados con VBT piden velocidad (m/s).' : 'Log what you actually did for each prescribed exercise. Only VBT-flagged lifts ask for speed (m/s).')}</div>
+          <div style="color:var(--muted);font-size:0.84rem;">${isKo ? '각 운동의 실제 기록을 입력하고 저장하세요. VBT 지정 운동은 상단 목표 속도(m/s)를 확인하세요.' : (isEs ? 'Registra lo que hiciste en cada ejercicio. Revisa tu velocidad meta (m/s) en el cuadro oscuro.' : 'Log what you actually did for each prescribed exercise. Hit the target speed shown in the dark HUD box on VBT lifts.')}</div>
           <div class="prescribed-lift-list">
             ${prescribedForPlayer.map((item, idx) => {
               const alreadyLogged = lifts.some(l =>
                 String(l.exercise || '').trim().toLowerCase() === String(item.exercise || '').trim().toLowerCase() &&
                 String(l.date || '').slice(0, 10) === todayIso
               );
+              const rawSpeed = item.targetSpeed !== undefined ? item.targetSpeed : (item.targetLoad || '');
+              const hudHtml = item.trackVbt && String(rawSpeed).trim()
+                ? renderVbtHudBox(rawSpeed, lang)
+                : '';
               const targetSummary = [
                 item.targetSets ? `${item.targetSets} sets` : '',
-                item.targetReps ? `${item.targetReps} reps` : '',
-                item.targetLoad || ''
-              ].filter(Boolean).join(' · ');
+                item.targetReps ? `${item.targetReps} reps` : ''
+              ].filter(Boolean).join(' × ');
               return `
-                <div class="prescribed-lift-row ${alreadyLogged ? 'logged' : ''}">
-                  <div class="prescribed-lift-head">
-                    <div class="prescribed-lift-title">${escapeHtml(item.exercise)}</div>
-                    <div style="display:flex;gap:6px;align-items:center;">
-                      ${item.trackVbt ? '<span class="pr-badge pr-vbt">VBT Tracked</span>' : '<span class="group-pill" style="font-size:0.72rem;">Weights / Reps</span>'}
-                      ${alreadyLogged ? '<span class="pr-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">Logged Today</span>' : ''}
+                <div class="prescribed-lift-row ${item.trackVbt ? 'vbt-row' : ''} ${alreadyLogged ? 'logged' : ''}">
+                  <div class="prescribed-lift-top">
+                    <div class="prescribed-lift-info">
+                      <div class="prescribed-lift-title">${escapeHtml(item.exercise)}</div>
+                      <div class="prescribed-lift-meta">
+                        ${item.day ? `<strong>${escapeHtml(item.day)}</strong> · ` : ''}<strong>${escapeHtml(targetSummary || '—')}</strong>${item.notes ? ` · ${escapeHtml(item.notes)}` : ''}
+                      </div>
+                      <div class="prescribed-lift-badges">
+                        ${item.trackVbt ? '<span class="pr-badge pr-vbt">VBT Tracked</span>' : '<span class="group-pill" style="font-size:0.72rem;">Weights / Reps</span>'}
+                        ${alreadyLogged ? '<span class="pr-badge" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">Logged Today</span>' : ''}
+                      </div>
                     </div>
-                  </div>
-                  <div class="prescribed-lift-meta">
-                    ${item.day ? `<strong>${escapeHtml(item.day)}</strong> · ` : ''}Target: <strong>${escapeHtml(targetSummary || '—')}</strong>${item.notes ? ` · ${escapeHtml(item.notes)}` : ''}
+                    ${hudHtml}
                   </div>
                   <div class="prescribed-inputs">
                     <input id="plSets-${idx}" type="text" value="${escapeAttr(item.targetSets || '')}" placeholder="Sets" />
                     <input id="plReps-${idx}" type="text" value="${escapeAttr(item.targetReps || '')}" placeholder="Reps" />
                     <input id="plWeight-${idx}" type="number" step="any" min="0" placeholder="${isKo ? '중량 (lbs)' : (isEs ? 'Peso (lbs)' : 'Weight (lbs)')}" />
-                    ${item.trackVbt ? `<input id="plVel-${idx}" type="number" step="0.01" min="0" placeholder="${isKo ? '속도 (m/s)' : (isEs ? 'Velocidad (m/s)' : 'Speed (m/s)')}" />` : ''}
+                    ${item.trackVbt ? `<input id="plVel-${idx}" class="vbt-input-field" type="number" step="0.01" min="0" placeholder="${isKo ? '실제 속도 (m/s)' : (isEs ? 'Velocidad Real (m/s)' : 'Actual m/s')}" />` : ''}
                     <button id="plBtn-${idx}" type="button" class="btn btn-crimson" onclick="savePrescribedLiftRow(${idx})">${alreadyLogged ? (isKo ? '추가 저장' : (isEs ? 'Guardar Otra' : 'Log Again')) : (isKo ? '저장' : (isEs ? 'Guardar' : 'Save'))}</button>
                     <span id="plStatus-${idx}" class="status-note" style="margin-left:0;"></span>
                   </div>
@@ -1828,7 +1950,7 @@
                 const wt = parseFloat(l.weight), vel = parseFloat(l.velocity);
                 const isLoadPr = !Number.isNaN(wt) && wt === best.maxWeight;
                 const isVbtPr = !Number.isNaN(vel) && vel === best.maxVel;
-                return `<tr><td><strong>${escapeAttr(l.exercise)}</strong></td><td>${escapeAttr(l.date || '')}</td><td>${escapeAttr(l.sets || '—')}</td><td>${escapeAttr(l.reps || '—')}</td><td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load">Load PR</span>' : ''}</td><td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt">VBT PR</span>' : ''}</td></tr>`;
+                return `<tr><td><strong>${escapeAttr(l.exercise)}</strong></td><td>${escapeAttr(l.date || '')}</td><td>${escapeAttr(l.sets || '—')}</td><td>${escapeAttr(l.reps || '—')}</td><td>${l.weight !== '' && l.weight != null ? `${escapeAttr(l.weight)}` : '—'}${isLoadPr ? '<span class="pr-badge pr-load" style="margin-left:6px;">Load PR</span>' : ''}</td><td>${l.velocity !== '' && l.velocity != null ? `${escapeAttr(l.velocity)} m/s` : '—'}${isVbtPr ? '<span class="pr-badge pr-vbt" style="margin-left:6px;">VBT PR</span>' : ''}</td></tr>`;
               }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lift or VBT logs saved yet.</td></tr>'}</tbody>
             </table>
           </div>
