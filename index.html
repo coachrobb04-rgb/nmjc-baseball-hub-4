@@ -583,12 +583,57 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    .throw-log-field input {
+    .throw-log-field input,
+    .throw-log-field select {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #fff;
+    }
+
+    /* Bullpen / Live Session Questionnaire */
+    .questionnaire-box {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--crimson);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff9f9;
+      margin: 10px 0 14px;
+    }
+    .q-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .q-item label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .q-scale {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .q-btn {
+      flex: 1;
+      min-width: 36px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .q-btn.active {
+      background: var(--crimson);
+      color: #fff;
+      border-color: var(--crimson);
     }
 
     textarea.feedback-box {
@@ -856,6 +901,7 @@
     let playerPracticeOpen = false;
     let selectedPracticeDay = '';
     let selectedThrowingDay = '';
+    let questionnaireDraft = { command: '', offspeed: '', armFeel: '', tempo: '', execution: '' };
 
     function getArmoredHeatUrl() {
       const ua = navigator.userAgent || '';
@@ -886,6 +932,11 @@
 
     function formatThrowingLabel(raw) {
       return normalizeThrowingKey(raw).replace(/_/g, ' ');
+    }
+
+    function isQuestionnaireDay(rawKey) {
+      const k = normalizeThrowingKey(rawKey);
+      return k === 'bullpen' || k === 'live';
     }
 
     function getBannerMessage() {
@@ -1177,8 +1228,25 @@
 
     function selectThrowingDay(day) {
       selectedThrowingDay = String(day || '');
+      questionnaireDraft = { command: '', offspeed: '', armFeel: '', tempo: '', execution: '' };
       renderThrowing();
       if (selectedPlayerNum) renderPlayerHub();
+    }
+
+    function setQuestionnaireValue(field, val) {
+      questionnaireDraft[field] = String(val);
+      const group = document.querySelectorAll(`[data-q-field="${field}"]`);
+      group.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.qVal === String(val));
+      });
+      syncQuestionnaireBadge();
+    }
+
+    function syncQuestionnaireBadge() {
+      const badge = document.getElementById('questionnaireBadge');
+      if (!badge) return;
+      const filled = Object.values(questionnaireDraft).filter(Boolean).length;
+      badge.textContent = filled === 5 ? 'Complete (5/5)' : `${filled}/5 Answered`;
     }
 
     function getCheckins() {
@@ -1293,6 +1361,12 @@
       </div>`;
     }
 
+    function buildRatingButtons(field, currentVal) {
+      return [1, 2, 3, 4, 5].map(n => `
+        <button type="button" class="q-btn ${String(currentVal) === String(n) ? 'active' : ''}" data-q-field="${field}" data-q-val="${n}" onclick="setQuestionnaireValue('${field}', '${n}')">${n}</button>
+      `).join('');
+    }
+
     function renderPlayerHub() {
       const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const selectEl = document.getElementById('playerSelect');
@@ -1321,6 +1395,8 @@
       const hasThrowingMatrix = isThrowingEligiblePlayer(p);
       const tRow = hasThrowingMatrix ? cells[String(p.num)] : null;
       const activeDay = selectedThrowingDay || dates[0];
+      const activeDayKey = tRow ? normalizeThrowingKey(tRow[activeDay]) : 'off';
+      const showQuestionnaire = hasThrowingMatrix && tRow && isQuestionnaireDay(activeDayKey);
 
       const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix);
       const todayIso = new Date().toISOString().slice(0, 10);
@@ -1427,7 +1503,7 @@
           <div class="throw-log-head">
             <div>
               <strong style="font-size:0.95rem;">Throwing Log (${escapeHtml(activeDay)} · ${escapeHtml(assignedLabel)})</strong>
-              <div style="color:var(--muted);font-size:0.8rem;">Replaces the throwing check box — enter throws made and fatigue (1–10) before &amp; after.</div>
+              <div style="color:var(--muted);font-size:0.8rem;">Enter throws made and fatigue (1–10) before &amp; after.</div>
             </div>
             <span class="group-pill" id="throwingLogBadge">Pending</span>
           </div>
@@ -1443,6 +1519,45 @@
             <div class="throw-log-field">
               <label for="fatigueAfterInput">Fatigue After (1–10)</label>
               <input id="fatigueAfterInput" type="number" min="1" max="10" step="1" placeholder="1 = fresh, 10 = gassed" oninput="syncThrowingLogBadge()" />
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      const filledQCount = Object.values(questionnaireDraft).filter(Boolean).length;
+      const questionnaireSectionHtml = showQuestionnaire ? `
+        <div class="questionnaire-box" id="sessionQuestionnaireBox">
+          <div class="throw-log-head">
+            <div>
+              <strong style="font-size:0.95rem;">${activeDayKey === 'live' ? 'Live / Game' : 'Bullpen'} Feel Questionnaire (${escapeHtml(activeDay)})</strong>
+              <div style="color:var(--muted);font-size:0.8rem;">Tap your ratings for today’s session (1 = poor, 5 = sharp).</div>
+            </div>
+            <span class="group-pill" id="questionnaireBadge">${filledQCount === 5 ? 'Complete (5/5)' : `${filledQCount}/5 Answered`}</span>
+          </div>
+          <div class="q-grid">
+            <div class="q-item">
+              <label>Fastball Command (1–5)</label>
+              <div class="q-scale">${buildRatingButtons('command', questionnaireDraft.command)}</div>
+            </div>
+            <div class="q-item">
+              <label>Offspeed Feel (1–5)</label>
+              <div class="q-scale">${buildRatingButtons('offspeed', questionnaireDraft.offspeed)}</div>
+            </div>
+            <div class="q-item">
+              <label>Arm Feel / Crispness (1–5)</label>
+              <div class="q-scale">${buildRatingButtons('armFeel', questionnaireDraft.armFeel)}</div>
+            </div>
+            <div class="q-item">
+              <label>Overall Execution (1–5)</label>
+              <div class="q-scale">${buildRatingButtons('execution', questionnaireDraft.execution)}</div>
+            </div>
+            <div class="q-item">
+              <label>Tempo &amp; Intent</label>
+              <div class="q-scale">
+                ${['Rushed', 'Locked In', 'Sluggish'].map(opt => `
+                  <button type="button" class="q-btn ${questionnaireDraft.tempo === opt ? 'active' : ''}" data-q-field="tempo" data-q-val="${opt}" onclick="setQuestionnaireValue('tempo', '${opt}')">${opt}</button>
+                `).join('')}
+              </div>
             </div>
           </div>
         </div>
@@ -1465,8 +1580,9 @@
             `).join('')}
           </div>
           ${throwingLogSectionHtml}
-          <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Feedback for Coach (arm feel, energy, soreness, notes):</label>
-          <textarea id="playerFeedback" class="feedback-box" placeholder="Type your feedback here…"></textarea>
+          ${questionnaireSectionHtml}
+          <label style="display:block;font-size:0.88rem;font-weight:700;margin-bottom:6px;">Additional Notes for Coach (optional):</label>
+          <textarea id="playerFeedback" class="feedback-box" placeholder="Type any extra notes here…"></textarea>
           <div>
             <button id="submitCheckinBtn" class="btn btn-crimson" type="button">Submit Completed Workload &amp; Feedback</button>
             <span id="checkinStatus" class="status-note"></span>
@@ -1476,16 +1592,21 @@
               <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Feedback</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Session Ratings</th><th>Notes</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => {
                     const tl = c.throwingLog;
                     const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '')
                       ? `${escapeAttr(tl.date || '')}: ${escapeAttr(tl.throwsCount || 0)} throws (pre ${escapeAttr(tl.fatigueBefore || '—')} / post ${escapeAttr(tl.fatigueAfter || '—')})`
                       : '—';
+                    const q = c.sessionQuestionnaire;
+                    const qText = q && (q.command || q.offspeed || q.armFeel || q.execution || q.tempo)
+                      ? `FB ${escapeAttr(q.command || '—')} · OS ${escapeAttr(q.offspeed || '—')} · Arm ${escapeAttr(q.armFeel || '—')} · Exec ${escapeAttr(q.execution || '—')} (${escapeAttr(q.tempo || '—')})`
+                      : '—';
                     return `<tr>
                       <td>${escapeAttr(c.date || '')}</td>
                       <td>${(c.completedTasks || []).length} task(s)</td>
                       <td>${tlText}</td>
+                      <td>${qText}</td>
                       <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
                     </tr>`;
                   }).join('')}</tbody>
@@ -1601,10 +1722,11 @@
         const preVal = (document.getElementById('fatigueBeforeInput')?.value || '').trim();
         const postVal = (document.getElementById('fatigueAfterInput')?.value || '').trim();
         const hasThrowingLog = hasThrowingMatrix && (throwsVal !== '' || preVal !== '' || postVal !== '');
+        const hasQuestionnaire = showQuestionnaire && Object.values(questionnaireDraft).some(Boolean);
 
-        if (!checked.length && !hasThrowingLog && !feedback) {
+        if (!checked.length && !hasThrowingLog && !hasQuestionnaire && !feedback) {
           statusEl.className = 'status-note status-warn';
-          statusEl.textContent = 'Check a task, log your throws/fatigue, or type feedback first.';
+          statusEl.textContent = 'Check a task, log your throws/questionnaire, or add a note first.';
           return;
         }
 
@@ -1623,6 +1745,18 @@
           );
         }
 
+        const sessionQuestionnaire = showQuestionnaire ? {
+          date: activeDay,
+          type: activeDayKey,
+          ...questionnaireDraft
+        } : null;
+
+        if (hasQuestionnaire) {
+          completedTasks.push(
+            `${activeDayKey === 'live' ? 'Live' : 'Bullpen'} Questionnaire (${activeDay}): FB ${questionnaireDraft.command || '—'}, OS ${questionnaireDraft.offspeed || '—'}, Arm ${questionnaireDraft.armFeel || '—'}, Exec ${questionnaireDraft.execution || '—'}, Tempo ${questionnaireDraft.tempo || '—'}`
+          );
+        }
+
         const stamp = new Date().toISOString();
         const payload = {
           date,
@@ -1632,6 +1766,7 @@
           groupId: p.groupId,
           completedTasks,
           throwingLog,
+          sessionQuestionnaire,
           feedback
         };
 
@@ -1643,6 +1778,7 @@
         const res = await postToAppsScript(payload);
 
         document.getElementById('playerFeedback').value = '';
+        questionnaireDraft = { command: '', offspeed: '', armFeel: '', tempo: '', execution: '' };
         btn.disabled = false;
         renderPlayerHub();
 
@@ -1755,6 +1891,7 @@
     document.getElementById('rosterGroupFilter').addEventListener('change', renderRoster);
     document.getElementById('playerSelect').addEventListener('change', e => {
       selectedPlayerNum = e.target.value ? Number(e.target.value) : null;
+      questionnaireDraft = { command: '', offspeed: '', armFeel: '', tempo: '', execution: '' };
       renderPlayerHub();
     });
     document.getElementById('refreshBtn').addEventListener('click', loadFromSheet);
