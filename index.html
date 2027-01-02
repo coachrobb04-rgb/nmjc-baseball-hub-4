@@ -1050,7 +1050,8 @@
       },
       checkinsByPlayer: {},
       coachRefsByPlayer: {},
-      liftsByPlayer: {}
+      liftsByPlayer: {},
+      reminderAcksByPlayer: {}
     };
 
     let state = structuredClone(FALLBACK_DATA);
@@ -1236,11 +1237,23 @@
           throwing: data.throwing && Object.keys(data.throwing).length ? data.throwing : FALLBACK_DATA.throwing,
           checkinsByPlayer: data.checkinsByPlayer && typeof data.checkinsByPlayer === 'object' ? data.checkinsByPlayer : {},
           coachRefsByPlayer: data.coachRefsByPlayer && typeof data.coachRefsByPlayer === 'object' ? data.coachRefsByPlayer : {},
-          liftsByPlayer: data.liftsByPlayer && typeof data.liftsByPlayer === 'object' ? data.liftsByPlayer : {}
+          liftsByPlayer: data.liftsByPlayer && typeof data.liftsByPlayer === 'object' ? data.liftsByPlayer : {},
+          reminderAcksByPlayer: data.reminderAcksByPlayer && typeof data.reminderAcksByPlayer === 'object' ? data.reminderAcksByPlayer : {}
         };
         if (typeof data.bannerMessage === 'string' && data.bannerMessage.trim()) {
           localStorage.setItem(BANNER_KEY, data.bannerMessage.trim());
         }
+        // Merge sheet-side ReminderAcks with local acks (prefer newest timestamp)
+        const localAcks = getReminderAcks();
+        Object.entries(state.reminderAcksByPlayer || {}).forEach(([num, sheetAck]) => {
+          if (!sheetAck || !sheetAck.reminderKey) return;
+          const cur = localAcks[num];
+          if (!cur || Date.parse(sheetAck.ackedAt || 0) >= Date.parse(cur.ackedAt || 0)) {
+            localAcks[num] = sheetAck;
+          }
+        });
+        localStorage.setItem(REMINDER_ACKS_KEY, JSON.stringify(localAcks));
+
         localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt || new Date().toISOString(), state }));
         setSyncStatus('ok', 'Live Sheet synced');
       } catch (_) {
@@ -1453,12 +1466,14 @@
       try { return JSON.parse(localStorage.getItem(REMINDER_ACKS_KEY) || '{}'); } catch (_) { return {}; }
     }
 
-    function saveReminderAck(num, reminderKey) {
+    function saveReminderAck(num, reminderKey, dateIso) {
       const all = getReminderAcks();
       const k = String(num);
       const now = new Date().toISOString();
-      all[k] = { reminderKey, ackedAt: now, date: now.slice(0, 10) };
+      all[k] = { reminderKey, ackedAt: now, date: dateIso || now.slice(0, 10) };
       localStorage.setItem(REMINDER_ACKS_KEY, JSON.stringify(all));
+      if (!state.reminderAcksByPlayer) state.reminderAcksByPlayer = {};
+      state.reminderAcksByPlayer[k] = all[k];
       return all[k];
     }
 
@@ -1597,7 +1612,7 @@
       `).join('');
     }
 
-    function setupHoldAckButton(playerNum, reminderKey) {
+    function setupHoldAckButton(playerNum, reminderKey, playerName, dateIso) {
       const btn = document.getElementById('holdAckBtn');
       const fill = document.getElementById('holdAckFill');
       const label = document.getElementById('holdAckLabel');
@@ -1625,7 +1640,15 @@
           rafId = requestAnimationFrame(step);
         } else {
           completed = true;
-          saveReminderAck(playerNum, reminderKey);
+          const ackEntry = saveReminderAck(playerNum, reminderKey, dateIso);
+          postToAppsScript({
+            action: 'ackReminder',
+            date: dateIso,
+            ackedAt: ackEntry.ackedAt,
+            playerNum,
+            playerName,
+            reminderKey
+          });
           renderPlayerHub();
         }
       }
@@ -1689,12 +1712,12 @@
 
       const latestReminders = hasThrowingMatrix ? getLatestFocusReminders(pastCheckins) : null;
       const ackMap = getReminderAcks();
-      const playerAck = ackMap[String(p.num)];
+      const playerAck = ackMap[String(p.num)] || (state.reminderAcksByPlayer && state.reminderAcksByPlayer[String(p.num)]);
       const isReminderAcked = Boolean(
         latestReminders &&
         playerAck &&
         playerAck.reminderKey === latestReminders.reminderKey &&
-        playerAck.date === todayIso
+        String(playerAck.date || '').slice(0, 10) === todayIso
       );
 
       const focusRemindersHtml = latestReminders ? `
@@ -2026,7 +2049,7 @@
       `;
 
       if (latestReminders && !isReminderAcked) {
-        setupHoldAckButton(p.num, latestReminders.reminderKey);
+        setupHoldAckButton(p.num, latestReminders.reminderKey, `${p.first} ${p.last}`, todayIso);
       }
 
       const saveCoachRefBtn = document.getElementById('saveCoachRefBtn');
