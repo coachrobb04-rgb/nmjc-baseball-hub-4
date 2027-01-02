@@ -162,6 +162,38 @@
       border-radius: 8px;
     }
 
+    /* Missing Lock-Ins Chip Bar */
+    .missing-lockins-wrap {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      margin-top: 4px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.8rem;
+    }
+    .missing-lockins-label {
+      font-weight: 800;
+      color: var(--crimson-dark);
+      margin-right: 4px;
+    }
+    .missing-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .missing-chip:hover {
+      background: #fee2e2;
+      border-color: var(--crimson);
+    }
+
     .sync-pill {
       background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -785,6 +817,7 @@
       <button id="saveTeamFocusBtn" class="btn btn-crimson" type="button">Save Team Focus</button>
       <span id="teamFocusCountPill" class="group-pill">0 / 37 Locked In Today</span>
       <span id="teamFocusStatus" class="status-note" style="margin-left:0;"></span>
+      <div id="missingLockInsList" class="missing-lockins-wrap hidden"></div>
     </div>
 
     <nav id="coachNavTabs" class="nav-tabs" role="tablist">
@@ -1088,16 +1121,44 @@
 
       const todayIso = new Date().toISOString().slice(0, 10);
       const acks = getTeamFocusAcks();
-      const total = (state.roster || []).length;
-      const lockedCount = (state.roster || []).filter(p => {
-        const a = acks[String(p.num)] || (state.teamFocusAcksByPlayer && state.teamFocusAcksByPlayer[String(p.num)]);
-        return Boolean(focusText && a && a.focusText === focusText && String(a.date || '').slice(0, 10) === todayIso);
-      }).length;
+      const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
+      const total = sortedRoster.length;
 
+      const missing = [];
+      sortedRoster.forEach(p => {
+        const a = acks[String(p.num)] || (state.teamFocusAcksByPlayer && state.teamFocusAcksByPlayer[String(p.num)]);
+        const isLocked = Boolean(focusText && a && a.focusText === focusText && String(a.date || '').slice(0, 10) === todayIso);
+        if (!isLocked) missing.push(p);
+      });
+
+      const lockedCount = total - missing.length;
       const pill = document.getElementById('teamFocusCountPill');
       if (pill) {
         pill.textContent = focusText ? `${lockedCount} / ${total} Locked In Today` : 'No Focus Set';
+        pill.style.background = (focusText && missing.length === 0) ? '#dcfce7' : '#e6f7f8';
+        pill.style.color = (focusText && missing.length === 0) ? '#166534' : '#006d77';
+        pill.style.borderColor = (focusText && missing.length === 0) ? '#86efac' : '#99e2e6';
       }
+
+      const listEl = document.getElementById('missingLockInsList');
+      if (!listEl) return;
+
+      if (!focusText) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      listEl.classList.remove('hidden');
+      if (missing.length === 0) {
+        listEl.innerHTML = `<span style="font-weight:800;color:#166534;">All ${total} players locked in today!</span>`;
+        return;
+      }
+
+      listEl.innerHTML = `<span class="missing-lockins-label">Missing (${missing.length}):</span>` +
+        missing.map(p =>
+          `<button type="button" class="missing-chip" onclick="openPlayer(${p.num})" title="Open #${p.num} ${escapeAttr(p.first)} ${escapeAttr(p.last)}">#${p.num} ${escapeHtml(p.last)}</button>`
+        ).join('');
     }
 
     function renderBanner() {
