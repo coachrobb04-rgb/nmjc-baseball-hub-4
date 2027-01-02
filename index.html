@@ -162,7 +162,6 @@
     .history-type-pill.cue { background: #fef3c7; color: #92400e; }
     .history-type-pill.checkin { background: #fee2e2; color: #991b1b; }
 
-    /* Prescribed Lift Cards & High-Contrast HUD Speed Callout */
     .prescribed-lift-header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; margin-bottom: 6px;
@@ -208,7 +207,6 @@
     .prescribed-lift-meta { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
     .prescribed-lift-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
 
-    /* Option #1: Dark Scoreboard HUD Speed Callout */
     .vbt-hud-box {
       position: relative;
       background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
@@ -723,6 +721,13 @@
     const LANG_CYCLE = ['en', 'es', 'ko'];
     let playerLangOverrides = {};
 
+    function getLocalDateIso(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function getPlayerLang(num) {
       const k = String(num);
       if (playerLangOverrides[k]) return playerLangOverrides[k];
@@ -859,11 +864,11 @@
         { day: 'Monday', time: '1:30 PM', title: 'Two-Way Split (Hitting + Pitching Prep)', groupId: 'g6', notes: 'Exclusively #18 Ellison #23 Brault #33 Warren #36 Yun' }
       ],
       prescribedLifts: [
-        { day: 'Monday', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetSpeed: '0.80+', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
-        { day: 'Monday', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetSpeed: '0.65-0.75', trackVbt: true, notes: 'Stay locked in the power window' },
-        { day: 'Monday', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetSpeed: '', trackVbt: false, notes: 'Control eccentric, full depth' },
-        { day: 'Monday', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetSpeed: '', trackVbt: false, notes: 'No torso twist' },
-        { day: 'Monday', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetSpeed: '', trackVbt: false, notes: 'Arm care finisher' }
+        { day: '1/2/27', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetSpeed: '0.80+', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
+        { day: '1/2/27', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetSpeed: '0.65-0.75', trackVbt: true, notes: 'Stay locked in the power window' },
+        { day: '1/2/27', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetSpeed: '', trackVbt: false, notes: 'Control eccentric, full depth' },
+        { day: '1/2/27', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetSpeed: '', trackVbt: false, notes: 'No torso twist' },
+        { day: '1/2/27', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetSpeed: '', trackVbt: false, notes: 'Arm care finisher' }
       ],
       throwing: {
         '1/10 - 1/17': {
@@ -907,7 +912,7 @@
     let historyFilter = 'all';
     let selectedPracticeDay = '';
     let selectedThrowingDay = '';
-    let selectedLiftDate = new Date().toISOString().slice(0, 10);
+    let selectedLiftDate = getLocalDateIso();
     let questionnaireDraft = createEmptyQuestionnaire();
 
     function createEmptyQuestionnaire() {
@@ -933,23 +938,45 @@
     function isQuestionnaireDay(rawKey) { const k = normalizeThrowingKey(rawKey); return k === 'bullpen' || k === 'live'; }
 
     function matchesPrescribedDate(dayValue, targetDateIso) {
-      const raw = String(dayValue || '').trim().toLowerCase();
-      if (!raw) return false;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-        return raw === targetDateIso;
+      if (!dayValue) return false;
+
+      if (dayValue instanceof Date && !Number.isNaN(dayValue.getTime())) {
+        return getLocalDateIso(dayValue) === targetDateIso;
       }
+
+      const raw = String(dayValue).trim();
+      if (!raw) return false;
+      const lower = raw.toLowerCase();
+
+      // 1. ISO date or timestamp (e.g., "2027-01-02" or "2027-01-02T07:00:00.000Z")
+      const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})(?:t|\s|$)/i);
+      if (isoMatch) {
+        return isoMatch[1] === targetDateIso;
+      }
+
+      // 2. US slash date (e.g., "1/2/27", "01/02/2027", "1/2")
       const mdyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
       if (mdyMatch) {
         const [, mm, dd, yy] = mdyMatch;
         const targetYear = targetDateIso.slice(0, 4);
-        const y = yy ? (yy.length === 2 ? '20' + yy : yy) : targetYear;
-        const normalized = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        const year = yy ? (yy.length === 2 ? `20${yy}` : yy) : targetYear;
+        const normalized = `${year}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
         return normalized === targetDateIso;
       }
-      const dt = new Date(targetDateIso + 'T12:00:00');
+
+      // 3. Parseable date string with month name & 4-digit year
+      if (/[a-z]{3}/i.test(raw) && /\d{4}/.test(raw)) {
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+          return getLocalDateIso(parsed) === targetDateIso;
+        }
+      }
+
+      // 4. Recurring weekday name (e.g., "Monday", "Mon")
+      const dt = new Date(`${targetDateIso}T12:00:00`);
       const fullDay = dt.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
       const shortDay = dt.toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase();
-      return raw === fullDay || raw === shortDay;
+      return lower === fullDay || lower === shortDay;
     }
 
     function matchesPrescribedTarget(targetStr, player) {
@@ -962,7 +989,7 @@
     }
 
     function getPrescribedLiftsForPlayer(player, dateIso) {
-      const targetDate = dateIso || selectedLiftDate || new Date().toISOString().slice(0, 10);
+      const targetDate = dateIso || selectedLiftDate || getLocalDateIso();
       const all = Array.isArray(state.prescribedLifts) ? state.prescribedLifts : [];
       return all.filter(item =>
         matchesPrescribedDate(item.day, targetDate) &&
@@ -1021,7 +1048,7 @@
       const all = getTeamFocusAcks();
       const k = String(num);
       const now = new Date().toISOString();
-      all[k] = { focusText, ackedAt: now, date: dateIso || now.slice(0, 10) };
+      all[k] = { focusText, ackedAt: now, date: dateIso || getLocalDateIso() };
       localStorage.setItem(TEAM_FOCUS_ACKS_KEY, JSON.stringify(all));
       if (!state.teamFocusAcksByPlayer) state.teamFocusAcksByPlayer = {};
       state.teamFocusAcksByPlayer[k] = all[k];
@@ -1033,7 +1060,7 @@
       const input = document.getElementById('teamFocusInput');
       if (input && document.activeElement !== input) input.value = focusText;
 
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getLocalDateIso();
       const acks = getTeamFocusAcks();
       const sortedRoster = [...(state.roster || [])].sort((a, b) => Number(a.num) - Number(b.num));
       const total = sortedRoster.length;
@@ -1382,7 +1409,7 @@
       const all = getReminderAcks();
       const k = String(num);
       const now = new Date().toISOString();
-      all[k] = { reminderKey, ackedAt: now, date: dateIso || now.slice(0, 10) };
+      all[k] = { reminderKey, ackedAt: now, date: dateIso || getLocalDateIso() };
       localStorage.setItem(REMINDER_ACKS_KEY, JSON.stringify(all));
       if (!state.reminderAcksByPlayer) state.reminderAcksByPlayer = {};
       state.reminderAcksByPlayer[k] = all[k];
@@ -1469,7 +1496,7 @@
       const item = prescribed[idx];
       if (!item) return;
 
-      const liftDateIso = selectedLiftDate || new Date().toISOString().slice(0, 10);
+      const liftDateIso = selectedLiftDate || getLocalDateIso();
       const setsVal = (document.getElementById(`plSets-${idx}`)?.value || item.targetSets || '').trim();
       const repsVal = (document.getElementById(`plReps-${idx}`)?.value || item.targetReps || '').trim();
       const weightVal = (document.getElementById(`plWeight-${idx}`)?.value || '').trim();
@@ -1660,7 +1687,7 @@
 
       const gMap = groupMap();
       const g = gMap[p.groupId];
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getLocalDateIso();
       const hasThrowingMatrix = isThrowingEligiblePlayer(p);
 
       const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
@@ -2061,7 +2088,7 @@
       if (!confirm('Reset all Daily Team Focus lock-ins back to 0 / 37?')) return;
       localStorage.removeItem(TEAM_FOCUS_ACKS_KEY); state.teamFocusAcksByPlayer = {};
       renderTeamFocusEditor(); if (selectedPlayerNum) renderPlayerHub();
-      const res = await postToAppsScript({ action: 'clearTeamFocusAcks', date: new Date().toISOString().slice(0, 10) });
+      const res = await postToAppsScript({ action: 'clearTeamFocusAcks', date: getLocalDateIso() });
       document.getElementById('teamFocusStatus').textContent = res.ok ? 'All lock-ins cleared!' : 'Cleared locally';
     });
 
