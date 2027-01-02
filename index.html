@@ -194,9 +194,23 @@
       border-color: var(--crimson);
     }
 
-    /* Language Toggle Pill */
+    /* Language Toggle Pill & History Button */
+    .player-header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .player-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .lang-toggle-btn {
-      padding: 3px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: #f8fafc;
@@ -204,13 +218,72 @@
       font-size: 0.76rem;
       font-weight: 800;
       cursor: pointer;
-      margin-left: 8px;
       vertical-align: middle;
     }
     .lang-toggle-btn:hover {
       border-color: var(--turquoise);
       background: #e6f7f8;
     }
+    .history-toggle-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--crimson);
+      background: #fff5f5;
+      color: var(--crimson-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .history-toggle-btn.active {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .history-panel {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--crimson);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #fafbfd;
+      margin-bottom: 12px;
+    }
+    .history-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .history-filter-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .history-filter-btn.active {
+      background: #16202a;
+      color: #fff;
+      border-color: #16202a;
+    }
+    .history-type-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .history-type-pill.lockin { background: #dcfce7; color: #166534; }
+    .history-type-pill.lift { background: #e0f2fe; color: #075985; }
+    .history-type-pill.cue { background: #fef3c7; color: #92400e; }
+    .history-type-pill.checkin { background: #fee2e2; color: #991b1b; }
 
     /* No Cap Stamp Animation */
     .lockin-stamp-overlay {
@@ -232,18 +305,9 @@
     }
 
     @keyframes stamp-slam {
-      0% {
-        opacity: 0;
-        transform: rotate(-14deg) scale(2.1);
-      }
-      70% {
-        opacity: 1;
-        transform: rotate(-2deg) scale(0.95);
-      }
-      100% {
-        opacity: 1;
-        transform: rotate(-3deg) scale(1);
-      }
+      0% { opacity: 0; transform: rotate(-14deg) scale(2.1); }
+      70% { opacity: 1; transform: rotate(-2deg) scale(0.95); }
+      100% { opacity: 1; transform: rotate(-3deg) scale(1); }
     }
 
     .sync-pill {
@@ -293,13 +357,8 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
       transition: transform 0.12s ease, background 0.12s ease;
     }
-    .btn-armored-heat:hover {
-      background: #1f1f1f;
-      transform: translateY(-1px);
-    }
-    .btn-armored-heat .ah-red {
-      color: #ff3b30;
-    }
+    .btn-armored-heat:hover { background: #1f1f1f; transform: translateY(-1px); }
+    .btn-armored-heat .ah-red { color: #ff3b30; }
 
     .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 
@@ -366,11 +425,7 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .player-practice-panel h3 {
-      margin: 0;
-      font-size: 1rem;
-      color: var(--ink);
-    }
+    .player-practice-panel h3 { margin: 0; font-size: 1rem; color: var(--ink); }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -440,10 +495,7 @@
       color: var(--ink);
       transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
     }
-    .cal-day-btn:hover {
-      transform: translateY(-1px);
-      border-color: var(--turquoise);
-    }
+    .cal-day-btn:hover { transform: translateY(-1px); border-color: var(--turquoise); }
     .cal-day-btn.active {
       border-color: var(--crimson);
       background: #fff5f5;
@@ -516,10 +568,7 @@
       border-radius: 999px;
       font-size: 0.72rem;
     }
-    .player-picker__control {
-      position: relative;
-      grid-column: 1 / -1;
-    }
+    .player-picker__control { position: relative; grid-column: 1 / -1; }
     .player-picker select {
       width: 100%;
       appearance: none;
@@ -534,10 +583,7 @@
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
     }
-    .player-picker select:focus {
-      outline: 3px solid var(--turquoise);
-      outline-offset: 2px;
-    }
+    .player-picker select:focus { outline: 3px solid var(--turquoise); outline-offset: 2px; }
     .player-picker__chevron {
       position: absolute;
       right: 16px;
@@ -548,12 +594,7 @@
       font-weight: 900;
       color: var(--crimson-dark);
     }
-    .player-picker__hint {
-      grid-column: 1 / -1;
-      font-size: 0.85rem;
-      color: #f8fafc;
-      opacity: 0.95;
-    }
+    .player-picker__hint { grid-column: 1 / -1; font-size: 0.85rem; color: #f8fafc; opacity: 0.95; }
 
     /* Daily Team Focus Gate (All Players) */
     .team-focus-gate {
@@ -579,11 +620,7 @@
       line-height: 1.3;
       margin: 10px 0 14px;
     }
-    .team-focus-gate.locked-in .team-focus-message {
-      font-size: 1rem;
-      color: #166534;
-      margin: 6px 0 8px;
-    }
+    .team-focus-gate.locked-in .team-focus-message { font-size: 1rem; color: #166534; margin: 6px 0 8px; }
 
     /* Focus Reminders Card with Hold-to-Lock-In Interactive Ack */
     .focus-reminders-card {
@@ -616,12 +653,7 @@
       color: #78350f;
     }
     .focus-reminders-card.locked-in .focus-reminders-list { color: #166534; }
-    .hold-ack-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
+    .hold-ack-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .hold-ack-btn {
       position: relative;
       overflow: hidden;
@@ -654,12 +686,7 @@
       pointer-events: none;
       transition: width 0.05s linear;
     }
-    .hold-ack-label {
-      position: relative;
-      z-index: 2;
-      color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-    }
+    .hold-ack-label { position: relative; z-index: 2; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
     .hold-ack-meta { font-size: 0.82rem; font-weight: 700; color: #92400e; }
     .focus-reminders-card.locked-in .hold-ack-meta,
     .team-focus-gate.locked-in .hold-ack-meta { color: #166534; }
@@ -760,25 +787,10 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .throw-log-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-    }
-    .throw-log-field label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .throw-log-field input,
-    .throw-log-field select {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
+    .throw-log-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .throw-log-field label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .throw-log-field input, .throw-log-field select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff;
     }
 
     .questionnaire-box {
@@ -789,30 +801,13 @@
       background: #fff9f9;
       margin: 10px 0 14px;
     }
-    .q-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-    }
-    .q-item label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 6px;
-    }
+    .q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .q-item label { display: block; font-size: 0.82rem; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
     .q-scale { display: flex; gap: 6px; flex-wrap: wrap; }
     .q-btn {
-      flex: 1;
-      min-width: 36px;
-      padding: 7px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--ink);
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
+      flex: 1; min-width: 36px; padding: 7px 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff; color: var(--ink);
+      font-weight: 700; font-size: 0.82rem; cursor: pointer;
     }
     .q-btn.active { background: var(--crimson); color: #fff; border-color: var(--crimson); }
 
@@ -1021,7 +1016,6 @@
       recovery: 'Recovery day — band work, mobility & light flush.',
       off: 'Off day from throwing — rest & soft-tissue care.'
     };
-
     const THROWING_NOTES_ES = {
       bullpen: 'Sesión de bullpen — conteo de lanzamientos, intención y ajustes con el coach de pitcheo.',
       live: 'Live BP / bateadores — controlar estrés, recuperación y comando.',
@@ -1030,7 +1024,6 @@
       recovery: 'Día de recuperación — trabajo con bandas, movilidad y soltar brazo.',
       off: 'Día libre de lanzar — descanso y cuidado muscular.'
     };
-
     const THROWING_NOTES_KO = {
       bullpen: '불펜 세션 — 투구 수, 의도 및 투수코치 메카닉 큐 확인.',
       live: '라이브 BP / 타자 상대 — 스트레스, 회복 및 커맨드 관리.',
@@ -1041,57 +1034,33 @@
     };
 
     const LIKED_OPTIONS = [
-      'Attacked the zone',
-      'Fastball life / carry',
-      'Offspeed shape / finish',
-      'Controlled tempo',
-      'Competed / stayed composed',
-      'Held runners / PFP'
+      'Attacked the zone', 'Fastball life / carry', 'Offspeed shape / finish',
+      'Controlled tempo', 'Competed / stayed composed', 'Held runners / PFP'
     ];
-
     const LIKED_OPTIONS_ES = {
-      'Attacked the zone': 'Ataqué la zona',
-      'Fastball life / carry': 'Vida / carry de la recta',
-      'Offspeed shape / finish': 'Forma / final del offspeed',
-      'Controlled tempo': 'Buen ritmo / tempo',
-      'Competed / stayed composed': 'Competí / mantuve la calma',
-      'Held runners / PFP': 'Control de corredores / PFP'
+      'Attacked the zone': 'Ataqué la zona', 'Fastball life / carry': 'Vida / carry de la recta',
+      'Offspeed shape / finish': 'Forma / final del offspeed', 'Controlled tempo': 'Buen ritmo / tempo',
+      'Competed / stayed composed': 'Competí / mantuve la calma', 'Held runners / PFP': 'Control de corredores / PFP'
     };
-
     const LIKED_OPTIONS_KO = {
-      'Attacked the zone': '존을 공격적으로 공략',
-      'Fastball life / carry': '직구 구위 / 무브먼트',
-      'Offspeed shape / finish': '변화구 궤적 / 마무리',
-      'Controlled tempo': '안정된 템포',
-      'Competed / stayed composed': '침착한 승부',
-      'Held runners / PFP': '주자 견제 / PFP'
+      'Attacked the zone': '존을 공격적으로 공략', 'Fastball life / carry': '직구 구위 / 무브먼트',
+      'Offspeed shape / finish': '변화구 궤적 / 마무리', 'Controlled tempo': '안정된 템포',
+      'Competed / stayed composed': '침착한 승부', 'Held runners / PFP': '주자 견제 / PFP'
     };
 
     const IMPROVE_OPTIONS = [
-      'First-pitch strikes',
-      'Fastball command (glove side)',
-      'Fastball command (arm side)',
-      'Offspeed consistency',
-      'Stay through front side',
-      'Slow down with runners on'
+      'First-pitch strikes', 'Fastball command (glove side)', 'Fastball command (arm side)',
+      'Offspeed consistency', 'Stay through front side', 'Slow down with runners on'
     ];
-
     const IMPROVE_OPTIONS_ES = {
-      'First-pitch strikes': 'Strikes en el primer pitcheo',
-      'Fastball command (glove side)': 'Comando de recta (lado del guante)',
-      'Fastball command (arm side)': 'Comando de recta (lado del brazo)',
-      'Offspeed consistency': 'Consistencia en el offspeed',
-      'Stay through front side': 'Mantenerme firme adelante',
-      'Slow down with runners on': 'Bajar el ritmo con corredores'
+      'First-pitch strikes': 'Strikes en el primer pitcheo', 'Fastball command (glove side)': 'Comando de recta (lado del guante)',
+      'Fastball command (arm side)': 'Comando de recta (lado del brazo)', 'Offspeed consistency': 'Consistencia en el offspeed',
+      'Stay through front side': 'Mantenerme firme adelante', 'Slow down with runners on': 'Bajar el ritmo con corredores'
     };
-
     const IMPROVE_OPTIONS_KO = {
-      'First-pitch strikes': '초구 스트라이크',
-      'Fastball command (glove side)': '직구 커맨드 (글러브 사이드)',
-      'Fastball command (arm side)': '직구 커맨드 (암 사이드)',
-      'Offspeed consistency': '변화구 일관성',
-      'Stay through front side': '프론트 사이드 버티기',
-      'Slow down with runners on': '주자 있을 때 템포 조절'
+      'First-pitch strikes': '초구 스트라이크', 'Fastball command (glove side)': '직구 커맨드 (글러브 사이드)',
+      'Fastball command (arm side)': '직구 커맨드 (암 사이드)', 'Offspeed consistency': '변화구 일관성',
+      'Stay through front side': '프론트 사이드 버티기', 'Slow down with runners on': '주자 있을 때 템포 조절'
     };
 
     function translateChip(opt, lang) {
@@ -1196,6 +1165,8 @@
     let selectedPlayerNum = null;
     let isCoachView = true;
     let playerPracticeOpen = false;
+    let playerHistoryOpen = false;
+    let historyFilter = 'all';
     let selectedPracticeDay = '';
     let selectedThrowingDay = '';
     let questionnaireDraft = createEmptyQuestionnaire();
@@ -1584,6 +1555,17 @@
       if (selectedPlayerNum) renderPlayerHub();
     }
 
+    function togglePlayerHistory() {
+      playerHistoryOpen = !playerHistoryOpen;
+      renderPlayerHub();
+    }
+
+    function setHistoryFilter(filterKey) {
+      historyFilter = filterKey;
+      playerHistoryOpen = true;
+      renderPlayerHub();
+    }
+
     function setQuestionnaireValue(field, val) {
       questionnaireDraft[field] = String(val);
       document.querySelectorAll(`[data-q-field="${field}"]`).forEach(btn => {
@@ -1815,9 +1797,7 @@
           else stamp.innerHTML = '<span>No Cap, Actually Locked In ✅</span>';
           btn.replaceWith(stamp);
 
-          setTimeout(() => {
-            onComplete();
-          }, 1350);
+          setTimeout(() => { onComplete(); }, 1350);
         }
       }
 
@@ -1832,6 +1812,110 @@
       btn.addEventListener('pointerup', cancelHold);
       btn.addEventListener('pointerleave', cancelHold);
       btn.addEventListener('pointercancel', cancelHold);
+    }
+
+    function buildHistoryItems(playerNum, pastCheckins, lifts, playerRefs, hasThrowingMatrix, lang) {
+      const isEs = lang === 'es';
+      const isKo = lang === 'ko';
+      const items = [];
+      const seen = new Set();
+
+      const pushItem = (item) => {
+        const key = `${item.category}|${item.date}|${item.title}|${item.detail}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        items.push(item);
+      };
+
+      pastCheckins.forEach(c => {
+        const taskCount = (c.completedTasks || []).length;
+        const parts = [];
+        if (taskCount) parts.push(`${taskCount} ${isKo ? '개 완료' : (isEs ? 'tarea(s)' : 'task(s)')}`);
+        if (hasThrowingMatrix && c.throwingLog && (c.throwingLog.throwsCount !== '' || c.throwingLog.fatigueBefore !== '' || c.throwingLog.fatigueAfter !== '')) {
+          parts.push(`${c.throwingLog.throwsCount || 0} throws (pre ${c.throwingLog.fatigueBefore || '—'} / post ${c.throwingLog.fatigueAfter || '—'})`);
+        }
+        if (hasThrowingMatrix && c.sessionQuestionnaire) {
+          const q = c.sessionQuestionnaire;
+          if (q.command || q.offspeed || q.armFeel || q.execution || q.tempo) {
+            parts.push(`FB ${q.command || '—'} · OS ${q.offspeed || '—'} · Arm ${q.armFeel || '—'} · Exec ${q.execution || '—'} (${q.tempo || '—'})`);
+          }
+        }
+        if (c.feedback) parts.push(c.feedback);
+        pushItem({
+          category: 'checkin',
+          badgeClass: 'checkin',
+          badgeLabel: isKo ? '일일 체크인' : (isEs ? 'Check-In' : 'Daily Check-In'),
+          date: c.date || '',
+          ts: Date.parse(c.submittedAt || c.date || 0) || 0,
+          title: (c.completedTasks && c.completedTasks[0]) ? c.completedTasks[0] : (isKo ? '훈련 제출' : (isEs ? 'Registro diario' : 'Workload submission')),
+          detail: parts.join(' · ') || '—'
+        });
+      });
+
+      lifts.forEach(l => {
+        const sr = [l.sets, l.reps].filter(Boolean).join(' x ');
+        const meta = [
+          sr ? `${sr}` : '',
+          l.weight !== '' && l.weight != null ? `${l.weight} lbs` : '',
+          l.velocity !== '' && l.velocity != null ? `${l.velocity} m/s` : ''
+        ].filter(Boolean).join(' · ');
+        pushItem({
+          category: 'lift',
+          badgeClass: 'lift',
+          badgeLabel: 'Lift / VBT',
+          date: l.date || '',
+          ts: Date.parse(l.date || 0) || 0,
+          title: l.exercise || 'Exercise',
+          detail: meta || '—'
+        });
+      });
+
+      playerRefs.forEach(r => {
+        pushItem({
+          category: 'cue',
+          badgeClass: 'cue',
+          badgeLabel: isKo ? '코치 큐' : (isEs ? 'Nota Coach' : 'Coach Cue'),
+          date: r.date || '',
+          ts: Date.parse(r.date || 0) || 0,
+          title: r.cueTitle || 'YouTube Cue',
+          detail: r.youtubeUrl || ''
+        });
+      });
+
+      const k = String(playerNum);
+      const tfLocal = getTeamFocusAcks()[k];
+      const tfSheet = state.teamFocusAcksByPlayer && state.teamFocusAcksByPlayer[k];
+      const tf = tfLocal || tfSheet;
+      if (tf && tf.focusText) {
+        pushItem({
+          category: 'lockin',
+          badgeClass: 'lockin',
+          badgeLabel: isKo ? '팀 포커스 고정' : (isEs ? 'Enfoque Fijado' : 'Team Focus Lock-In'),
+          date: String(tf.date || (tf.ackedAt || '').slice(0, 10)),
+          ts: Date.parse(tf.ackedAt || tf.date || 0) || 0,
+          title: 'YES - Locked In',
+          detail: tf.focusText
+        });
+      }
+
+      if (hasThrowingMatrix) {
+        const rmLocal = getReminderAcks()[k];
+        const rmSheet = state.reminderAcksByPlayer && state.reminderAcksByPlayer[k];
+        const rm = rmLocal || rmSheet;
+        if (rm && rm.reminderKey) {
+          pushItem({
+            category: 'lockin',
+            badgeClass: 'lockin',
+            badgeLabel: isKo ? '리마인더 고정' : (isEs ? 'Recordatorio Fijado' : 'Reminder Lock-In'),
+            date: String(rm.date || (rm.ackedAt || '').slice(0, 10)),
+            ts: Date.parse(rm.ackedAt || rm.date || 0) || 0,
+            title: 'YES - Locked In',
+            detail: rm.reminderKey
+          });
+        }
+      }
+
+      return items.sort((a, b) => b.ts - a.ts);
     }
 
     function renderPlayerHub() {
@@ -1855,6 +1939,103 @@
       const gMap = groupMap();
       const g = gMap[p.groupId];
       const todayIso = new Date().toISOString().slice(0, 10);
+      const hasThrowingMatrix = isThrowingEligiblePlayer(p);
+
+      const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
+      const localCheckins = getCheckins()[String(p.num)] || [];
+      const seenCheckinKeys = new Set();
+      const pastCheckins = [...sheetCheckins, ...localCheckins].filter(c => {
+        const key = `${c.date || ''}|${c.submittedAt || ''}|${c.feedback || ''}`;
+        if (seenCheckinKeys.has(key)) return false;
+        seenCheckinKeys.add(key);
+        return true;
+      });
+
+      const sheetRefs = (state.coachRefsByPlayer && state.coachRefsByPlayer[String(p.num)]) || [];
+      const localRefs = getLocalCoachRefs()[String(p.num)] || [];
+      const seenRefKeys = new Set();
+      const playerRefs = [...localRefs, ...sheetRefs].filter(r => {
+        const key = `${r.cueTitle || ''}|${r.youtubeUrl || ''}|${r.date || ''}`;
+        if (seenRefKeys.has(key)) return false;
+        seenRefKeys.add(key);
+        return true;
+      });
+
+      const sheetLifts = (state.liftsByPlayer && state.liftsByPlayer[String(p.num)]) || [];
+      const localLifts = getPlayerLifts()[String(p.num)] || [];
+      const seenLiftKeys = new Set();
+      const lifts = [...localLifts, ...sheetLifts].filter(l => {
+        const key = `${String(l.exercise || '').toLowerCase()}|${l.date || ''}|${l.sets || ''}|${l.reps || ''}|${l.weight || ''}|${l.velocity || ''}`;
+        if (seenLiftKeys.has(key)) return false;
+        seenLiftKeys.add(key);
+        return true;
+      });
+      const liftBests = getLiftBests(lifts);
+
+      const historyItems = buildHistoryItems(p.num, pastCheckins, lifts, playerRefs, hasThrowingMatrix, lang);
+      const historyBtnLabel = isKo ? `내 기록 (${historyItems.length})` : (isEs ? `Mi Historial (${historyItems.length})` : `My History (${historyItems.length})`);
+      const historyToggleBtn = `<button type="button" class="history-toggle-btn ${playerHistoryOpen ? 'active' : ''}" onclick="togglePlayerHistory()">${historyBtnLabel}</button>`;
+
+      const filteredHistory = historyFilter === 'all'
+        ? historyItems
+        : historyItems.filter(it => it.category === historyFilter);
+
+      const filterDefs = [
+        { key: 'all', label: isKo ? '전체' : (isEs ? 'Todo' : 'All') },
+        { key: 'checkin', label: isKo ? '체크인' : (isEs ? 'Check-Ins' : 'Check-Ins') },
+        { key: 'lift', label: 'Lift / VBT' },
+        { key: 'lockin', label: isKo ? '고정 기록' : (isEs ? 'Lock-Ins' : 'Lock-Ins') },
+        { key: 'cue', label: isKo ? '코치 큐' : (isEs ? 'Cues' : 'Cues') }
+      ];
+
+      const historyPanelHtml = playerHistoryOpen ? `
+        <div class="history-panel" id="playerHistoryPanel">
+          <div class="focus-reminders-head">
+            <strong style="font-size:0.98rem;">${isKo ? '내 활동 기록' : (isEs ? 'Historial del Jugador' : 'Player Activity History')} — #${p.num} ${escapeHtml(p.last)}, ${escapeHtml(p.first)}</strong>
+            <span class="group-pill">${filteredHistory.length} ${isKo ? '건' : (isEs ? 'entradas' : 'entries')}</span>
+          </div>
+          <div class="history-filters">
+            ${filterDefs.map(f => `<button type="button" class="history-filter-btn ${historyFilter === f.key ? 'active' : ''}" onclick="setHistoryFilter('${f.key}')">${f.label}</button>`).join('')}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>${isKo ? '날짜' : (isEs ? 'Fecha' : 'Date')}</th>
+                  <th>${isKo ? '유형' : (isEs ? 'Tipo' : 'Type')}</th>
+                  <th>${isKo ? '항목' : (isEs ? 'Resumen' : 'Summary')}</th>
+                  <th>${isKo ? '세부 내용' : (isEs ? 'Detalles' : 'Details')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredHistory.length ? filteredHistory.slice(0, 40).map(it => `
+                  <tr>
+                    <td>${escapeHtml(it.date || '—')}</td>
+                    <td><span class="history-type-pill ${it.badgeClass}">${escapeHtml(it.badgeLabel)}</span></td>
+                    <td style="white-space:normal;"><strong>${escapeHtml(it.title)}</strong></td>
+                    <td style="white-space:normal;">${escapeHtml(it.detail)}</td>
+                  </tr>
+                `).join('') : `<tr><td colspan="4" style="color:var(--muted);">${isKo ? '기록된 내역이 없습니다.' : (isEs ? 'Sin registros todavía.' : 'No recorded history yet.')}</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      const playerHeaderCardHtml = `
+        <div class="card" style="margin-bottom:12px;">
+          <div class="player-header-top">
+            <h3 style="margin:0;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span></h3>
+            <div class="player-header-actions">
+              ${historyToggleBtn}
+              ${langToggleBtn}
+            </div>
+          </div>
+          <div style="color:var(--muted);font-size:0.9rem;">
+            Pos: <strong>${p.pos}</strong> · ${isKo ? '학년' : (isEs ? 'Año' : 'Class')}: <strong>${p.classYear}</strong> · ${isKo ? '출신' : (isEs ? 'Ciudad' : 'Hometown')}: ${p.hometown || '—'} · ${isKo ? '전 소속' : (isEs ? 'Esc. Anterior' : 'Prev')}: ${p.prevSchool || '—'}
+          </div>
+        </div>
+      `;
 
       // Daily Team Focus Gate (applies to ALL players)
       const teamFocusText = getDailyTeamFocus();
@@ -1895,15 +2076,7 @@
       ` : '';
 
       if (teamFocusText && !isTeamFocusAcked && !isCoachView) {
-        detailEl.innerHTML = `
-          <div class="card" style="margin-bottom:12px;">
-            <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span> ${langToggleBtn}</h3>
-            <div style="color:var(--muted);font-size:0.9rem;">
-              Pos: <strong>${p.pos}</strong> · ${isKo ? '학년' : (isEs ? 'Año' : 'Class')}: <strong>${p.classYear}</strong>
-            </div>
-          </div>
-          ${teamFocusCardHtml}
-        `;
+        detailEl.innerHTML = `${playerHeaderCardHtml}${historyPanelHtml}${teamFocusCardHtml}`;
         setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', holdTeamBtnText, lang, () => {
           const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
           postToAppsScript({
@@ -1912,6 +2085,8 @@
             ackedAt: entry.ackedAt,
             playerNum: p.num,
             playerName: `${p.first} ${p.last}`,
+            pos: p.pos,
+            groupId: p.groupId,
             focusText: teamFocusText
           });
           renderTeamFocusEditor();
@@ -1926,22 +2101,11 @@
         return matchGroup && matchDay;
       });
       const { weekKey, dates, cells } = getThrowingWeek();
-      const hasThrowingMatrix = isThrowingEligiblePlayer(p);
       const tRow = hasThrowingMatrix ? cells[String(p.num)] : null;
       const activeDay = selectedThrowingDay || dates[0];
       const activeDayKey = tRow ? normalizeThrowingKey(tRow[activeDay]) : 'off';
       const showQuestionnaire = hasThrowingMatrix && tRow && isQuestionnaireDay(activeDayKey);
       const tasks = buildPlayerTasks(p, groupPractice, hasThrowingMatrix, lang);
-
-      const sheetCheckins = (state.checkinsByPlayer && state.checkinsByPlayer[String(p.num)]) || [];
-      const localCheckins = getCheckins()[String(p.num)] || [];
-      const seenCheckinKeys = new Set();
-      const pastCheckins = [...sheetCheckins, ...localCheckins].filter(c => {
-        const key = `${c.date || ''}|${c.submittedAt || ''}|${c.feedback || ''}`;
-        if (seenCheckinKeys.has(key)) return false;
-        seenCheckinKeys.add(key);
-        return true;
-      });
 
       const latestReminders = hasThrowingMatrix ? getLatestFocusReminders(pastCheckins) : null;
       const ackMap = getReminderAcks();
@@ -1974,27 +2138,6 @@
           </div>
         </div>
       ` : '';
-
-      const sheetRefs = (state.coachRefsByPlayer && state.coachRefsByPlayer[String(p.num)]) || [];
-      const localRefs = getLocalCoachRefs()[String(p.num)] || [];
-      const seenRefKeys = new Set();
-      const playerRefs = [...localRefs, ...sheetRefs].filter(r => {
-        const key = `${r.cueTitle || ''}|${r.youtubeUrl || ''}|${r.date || ''}`;
-        if (seenRefKeys.has(key)) return false;
-        seenRefKeys.add(key);
-        return true;
-      });
-
-      const sheetLifts = (state.liftsByPlayer && state.liftsByPlayer[String(p.num)]) || [];
-      const localLifts = getPlayerLifts()[String(p.num)] || [];
-      const seenLiftKeys = new Set();
-      const lifts = [...localLifts, ...sheetLifts].filter(l => {
-        const key = `${String(l.exercise || '').toLowerCase()}|${l.date || ''}|${l.sets || ''}|${l.reps || ''}|${l.weight || ''}|${l.velocity || ''}`;
-        if (seenLiftKeys.has(key)) return false;
-        seenLiftKeys.add(key);
-        return true;
-      });
-      const liftBests = getLiftBests(lifts);
 
       const armoredHeatButtonHtml = hasThrowingMatrix
         ? `<div class="ah-launch-row"><a href="${getArmoredHeatUrl()}" target="_blank" rel="noopener noreferrer" class="btn-armored-heat"><span>${isKo ? '열기' : (isEs ? 'Abrir' : 'Open')}</span> <span class="ah-red">Armored</span> <span>Heat</span></a></div>`
@@ -2165,12 +2308,8 @@
       `;
 
       detailEl.innerHTML = `
-        <div class="card" style="margin-bottom:12px;">
-          <h3 style="margin:0 0 6px;">#${p.num} ${p.first} ${p.last} <span class="group-pill">${g?.name || p.groupId}</span> ${langToggleBtn}</h3>
-          <div style="color:var(--muted);font-size:0.9rem;">
-            Pos: <strong>${p.pos}</strong> · ${isKo ? '학년' : (isEs ? 'Año' : 'Class')}: <strong>${p.classYear}</strong> · ${isKo ? '출신' : (isEs ? 'Ciudad' : 'Hometown')}: ${p.hometown || '—'} · ${isKo ? '전 소속' : (isEs ? 'Esc. Anterior' : 'Prev')}: ${p.prevSchool || '—'}
-          </div>
-        </div>
+        ${playerHeaderCardHtml}
+        ${historyPanelHtml}
         ${teamFocusCardHtml}
         ${focusRemindersHtml}
         ${coachRefSectionHtml}
@@ -2214,6 +2353,8 @@
             ackedAt: entry.ackedAt,
             playerNum: p.num,
             playerName: `${p.first} ${p.last}`,
+            pos: p.pos,
+            groupId: p.groupId,
             focusText: teamFocusText
           });
           renderTeamFocusEditor();
@@ -2230,6 +2371,8 @@
             ackedAt: ackEntry.ackedAt,
             playerNum: p.num,
             playerName: `${p.first} ${p.last}`,
+            pos: p.pos,
+            groupId: p.groupId,
             reminderKey: latestReminders.reminderKey
           });
           renderPlayerHub();
@@ -2252,7 +2395,7 @@
           refStatus.textContent = 'Saving link…';
           const entry = {
             action: 'saveCoachRef', date: todayIso, submittedAt: new Date().toISOString(),
-            playerNum: p.num, playerName: `${p.first} ${p.last}`,
+            playerNum: p.num, playerName: `${p.first} ${p.last}`, pos: p.pos, groupId: p.groupId,
             cueTitle: cueTitle || 'YouTube Mechanical Cue', typeLabel: 'YouTube Cue', youtubeUrl
           };
           saveCoachRefLocal(p.num, entry);
@@ -2315,7 +2458,7 @@
 
         const payload = {
           date, submittedAt: new Date().toISOString(),
-          playerNum: p.num, playerName: `${p.first} ${p.last}`, groupId: p.groupId,
+          playerNum: p.num, playerName: `${p.first} ${p.last}`, pos: p.pos, groupId: p.groupId,
           completedTasks, throwingLog, sessionQuestionnaire, feedback
         };
 
@@ -2343,7 +2486,7 @@
         e.preventDefault();
         const fd = new FormData(e.target);
         const entry = {
-          action: 'saveLift', playerNum: p.num, playerName: `${p.first} ${p.last}`, groupId: p.groupId,
+          action: 'saveLift', playerNum: p.num, playerName: `${p.first} ${p.last}`, pos: p.pos, groupId: p.groupId,
           exercise: String(fd.get('exercise') || '').trim(), date: String(fd.get('date') || todayIso),
           sets: String(fd.get('sets') || '').trim(), reps: String(fd.get('reps') || '').trim(),
           weight: String(fd.get('weight') || '').trim(), velocity: String(fd.get('velocity') || '').trim()
@@ -2465,6 +2608,8 @@
     document.getElementById('rosterGroupFilter').addEventListener('change', renderRoster);
     document.getElementById('playerSelect').addEventListener('change', e => {
       selectedPlayerNum = e.target.value ? Number(e.target.value) : null;
+      playerHistoryOpen = false;
+      historyFilter = 'all';
       questionnaireDraft = createEmptyQuestionnaire();
       renderPlayerHub();
     });
