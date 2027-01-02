@@ -194,6 +194,40 @@
       border-color: var(--crimson);
     }
 
+    /* No Cap Stamp Animation */
+    .lockin-stamp-overlay {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: 3px solid #16a34a;
+      border-radius: 10px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 900;
+      font-size: 0.98rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28);
+      transform: rotate(-3deg) scale(1);
+      animation: stamp-slam 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stamp-slam {
+      0% {
+        opacity: 0;
+        transform: rotate(-14deg) scale(2.1);
+      }
+      70% {
+        opacity: 1;
+        transform: rotate(-2deg) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(-3deg) scale(1);
+      }
+    }
+
     .sync-pill {
       background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -1644,12 +1678,26 @@
         if (completed) return;
         const pct = Math.min(100, ((now - startTime) / HOLD_MS) * 100);
         fill.style.width = pct + '%';
+
         if (pct < 100) {
-          label.textContent = `Locking in… ${Math.round(pct)}%`;
+          if (pct < 40) {
+            label.textContent = `Checking the vibes… ${Math.round(pct)}%`;
+          } else if (pct < 80) {
+            label.textContent = `Almost official… ${Math.round(pct)}%`;
+          } else {
+            label.textContent = `Locking it in… ${Math.round(pct)}%`;
+          }
           rafId = requestAnimationFrame(step);
         } else {
           completed = true;
-          onComplete();
+          const stamp = document.createElement('div');
+          stamp.className = 'lockin-stamp-overlay';
+          stamp.innerHTML = '<span>No Cap, Actually Locked In ✅</span>';
+          btn.replaceWith(stamp);
+
+          setTimeout(() => {
+            onComplete();
+          }, 1350);
         }
       }
 
@@ -1704,10 +1752,10 @@
           <div class="team-focus-message">${escapeHtml(teamFocusText)}</div>
           <div class="hold-ack-wrap">
             ${isTeamFocusAcked
-              ? `<span class="hold-ack-meta">Locked in for today. Let's get to work!</span>`
+              ? `<span class="hold-ack-meta"><strong>No cap, actually locked in.</strong> Let's get to work!</span>`
               : `<button type="button" id="holdTeamFocusBtn" class="hold-ack-btn">
                   <span class="hold-ack-fill" id="holdTeamFocusFill"></span>
-                  <span class="hold-ack-label" id="holdTeamFocusLabel">Hold to Lock In Team Focus</span>
+                  <span class="hold-ack-label" id="holdTeamFocusLabel">Hold to Lock In (No Cap)</span>
                 </button>
                 <span class="hold-ack-meta">Press &amp; hold until the bar fills to unlock your player profile.</span>`
             }
@@ -1726,7 +1774,7 @@
           </div>
           ${teamFocusCardHtml}
         `;
-        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In Team Focus', () => {
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In (No Cap)', () => {
           const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
           postToAppsScript({
             action: 'ackTeamFocus',
@@ -1786,10 +1834,10 @@
           <ul class="focus-reminders-list">${latestReminders.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
           <div class="hold-ack-wrap">
             ${isReminderAcked
-              ? `<span class="hold-ack-meta">You locked these in today. Go execute!</span>`
+              ? `<span class="hold-ack-meta"><strong>No cap, actually locked in.</strong> Go execute!</span>`
               : `<button type="button" id="holdAckBtn" class="hold-ack-btn">
                   <span class="hold-ack-fill" id="holdAckFill"></span>
-                  <span class="hold-ack-label" id="holdAckLabel">Hold to Lock In Focus</span>
+                  <span class="hold-ack-label" id="holdAckLabel">Hold to Lock In (No Cap)</span>
                 </button>
                 <span class="hold-ack-meta">Press &amp; hold until the bar fills to acknowledge.</span>`
             }
@@ -2015,7 +2063,7 @@
       `;
 
       if (teamFocusText && !isTeamFocusAcked) {
-        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In Team Focus', () => {
+        setupHoldButton('holdTeamFocusBtn', 'holdTeamFocusFill', 'holdTeamFocusLabel', 'Hold to Lock In (No Cap)', () => {
           const entry = saveTeamFocusAck(p.num, teamFocusText, todayIso);
           postToAppsScript({
             action: 'ackTeamFocus',
@@ -2031,7 +2079,7 @@
       }
 
       if (latestReminders && !isReminderAcked) {
-        setupHoldButton('holdAckBtn', 'holdAckFill', 'holdAckLabel', 'Hold to Lock In Focus', () => {
+        setupHoldButton('holdAckBtn', 'holdAckFill', 'holdAckLabel', 'Hold to Lock In (No Cap)', () => {
           const ackEntry = saveReminderAck(p.num, latestReminders.reminderKey, todayIso);
           postToAppsScript({
             action: 'ackReminder',
