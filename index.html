@@ -594,6 +594,29 @@
       border-color: #d97706;
     }
 
+    .other-opinion-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .other-opinion-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .other-opinion-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.88rem;
+    }
+
     .ah-launch-row {
       display: flex;
       flex-wrap: wrap;
@@ -1046,7 +1069,9 @@
         tempo: '',
         execution: '',
         liked: [],
-        improve: []
+        likedOther: '',
+        improve: [],
+        improveOther: ''
       };
     }
 
@@ -1405,15 +1430,23 @@
       syncQuestionnaireBadge();
     }
 
+    function setOtherOpinion(field, value) {
+      questionnaireDraft[field] = String(value || '');
+      syncQuestionnaireBadge();
+    }
+
     function syncQuestionnaireBadge() {
       const badge = document.getElementById('questionnaireBadge');
       if (!badge) return;
       const rated = ['command', 'offspeed', 'armFeel', 'tempo', 'execution']
         .filter(k => Boolean(questionnaireDraft[k])).length;
-      const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0);
+      const reflCount = (questionnaireDraft.liked?.length || 0) +
+        (questionnaireDraft.improve?.length || 0) +
+        (questionnaireDraft.likedOther.trim() ? 1 : 0) +
+        (questionnaireDraft.improveOther.trim() ? 1 : 0);
       badge.textContent = rated === 5 && reflCount > 0
-        ? `Ready (${rated}/5 + ${reflCount} tags)`
-        : `${rated}/5 Rated · ${reflCount} Tags`;
+        ? `Ready (${rated}/5 + ${reflCount} notes)`
+        : `${rated}/5 Rated · ${reflCount} Notes`;
     }
 
     function getReminderAcks() {
@@ -1432,11 +1465,15 @@
     function getLatestFocusReminders(pastCheckins) {
       for (const c of pastCheckins) {
         const q = c.sessionQuestionnaire;
-        if (q && Array.isArray(q.improve) && q.improve.length > 0) {
+        if (!q) continue;
+        const chips = Array.isArray(q.improve) ? q.improve.filter(Boolean) : [];
+        const other = String(q.improveOther || '').trim();
+        const items = other ? [...chips, `Other: ${other}`] : chips;
+        if (items.length > 0) {
           const dateLabel = q.date || c.date || '';
           const typeLabel = q.type === 'live' ? 'Live / Game' : 'Bullpen';
-          const reminderKey = `${dateLabel}|${typeLabel}|${q.improve.join(',')}`;
-          return { date: dateLabel, type: typeLabel, items: q.improve, reminderKey };
+          const reminderKey = `${dateLabel}|${typeLabel}|${items.join(',')}`;
+          return { date: dateLabel, type: typeLabel, items, reminderKey };
         }
       }
       return null;
@@ -1801,7 +1838,10 @@
 
       const ratedCount = ['command', 'offspeed', 'armFeel', 'tempo', 'execution']
         .filter(k => Boolean(questionnaireDraft[k])).length;
-      const reflCount = (questionnaireDraft.liked?.length || 0) + (questionnaireDraft.improve?.length || 0);
+      const reflCount = (questionnaireDraft.liked?.length || 0) +
+        (questionnaireDraft.improve?.length || 0) +
+        (questionnaireDraft.likedOther.trim() ? 1 : 0) +
+        (questionnaireDraft.improveOther.trim() ? 1 : 0);
       const questionnaireSectionHtml = showQuestionnaire ? `
         <div class="questionnaire-box" id="sessionQuestionnaireBox">
           <div class="throw-log-head">
@@ -1809,7 +1849,7 @@
               <strong style="font-size:0.95rem;">${activeDayKey === 'live' ? 'Live / Game' : 'Bullpen'} Questionnaire &amp; Reflection (${escapeHtml(activeDay)})</strong>
               <div style="color:var(--muted);font-size:0.8rem;">Rate today’s session (1 = poor, 5 = sharp) and tag what went well vs. what to improve.</div>
             </div>
-            <span class="group-pill" id="questionnaireBadge">${ratedCount === 5 && reflCount > 0 ? `Ready (${ratedCount}/5 + ${reflCount} tags)` : `${ratedCount}/5 Rated · ${reflCount} Tags`}</span>
+            <span class="group-pill" id="questionnaireBadge">${ratedCount === 5 && reflCount > 0 ? `Ready (${ratedCount}/5 + ${reflCount} notes)` : `${ratedCount}/5 Rated · ${reflCount} Notes`}</span>
           </div>
           <div class="q-grid">
             <div class="q-item">
@@ -1845,6 +1885,10 @@
                 <button type="button" class="focus-chip ${questionnaireDraft.liked.includes(opt) ? 'active-good' : ''}" data-refl-field="liked" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('liked', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>
               `).join('')}
             </div>
+            <div class="other-opinion-row">
+              <span class="other-opinion-tag">Other:</span>
+              <input type="text" class="other-opinion-input" placeholder="Your own take on what went well…" value="${escapeAttr(questionnaireDraft.likedOther)}" oninput="setOtherOpinion('likedOther', this.value)" />
+            </div>
           </div>
 
           <div style="margin-top:12px;">
@@ -1853,6 +1897,10 @@
               ${IMPROVE_OPTIONS.map(opt => `
                 <button type="button" class="focus-chip ${questionnaireDraft.improve.includes(opt) ? 'active-improve' : ''}" data-refl-field="improve" data-refl-val="${escapeAttr(opt)}" onclick="toggleReflectionOption('improve', '${escapeAttr(opt)}')">${escapeHtml(opt)}</button>
               `).join('')}
+            </div>
+            <div class="other-opinion-row">
+              <span class="other-opinion-tag">Other:</span>
+              <input type="text" class="other-opinion-input" placeholder="Type another area to focus on next time…" value="${escapeAttr(questionnaireDraft.improveOther)}" oninput="setOtherOpinion('improveOther', this.value)" />
             </div>
           </div>
         </div>
@@ -1887,7 +1935,7 @@
               <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Recent Submissions</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Session Ratings</th><th>Improve Next</th><th>Notes</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Completed</th><th>Throwing Log</th><th>Session Ratings</th><th>Liked</th><th>Improve Next</th><th>Notes</th></tr></thead>
                   <tbody>${pastCheckins.slice(0, 5).map(c => {
                     const tl = c.throwingLog;
                     const tlText = tl && (tl.throwsCount !== '' || tl.fatigueBefore !== '' || tl.fatigueAfter !== '')
@@ -1897,14 +1945,22 @@
                     const qText = q && (q.command || q.offspeed || q.armFeel || q.execution || q.tempo)
                       ? `FB ${escapeAttr(q.command || '—')} · OS ${escapeAttr(q.offspeed || '—')} · Arm ${escapeAttr(q.armFeel || '—')} · Exec ${escapeAttr(q.execution || '—')} (${escapeAttr(q.tempo || '—')})`
                       : '—';
-                    const improveText = q && Array.isArray(q.improve) && q.improve.length
-                      ? q.improve.map(escapeAttr).join(', ')
-                      : '—';
+                    const likedParts = [
+                      ...(Array.isArray(q?.liked) ? q.liked : []),
+                      ...(q?.likedOther ? [`Other: ${q.likedOther}`] : [])
+                    ];
+                    const likedText = likedParts.length ? likedParts.map(escapeAttr).join(', ') : '—';
+                    const improveParts = [
+                      ...(Array.isArray(q?.improve) ? q.improve : []),
+                      ...(q?.improveOther ? [`Other: ${q.improveOther}`] : [])
+                    ];
+                    const improveText = improveParts.length ? improveParts.map(escapeAttr).join(', ') : '—';
                     return `<tr>
                       <td>${escapeAttr(c.date || '')}</td>
                       <td>${(c.completedTasks || []).length} task(s)</td>
                       <td>${tlText}</td>
                       <td>${qText}</td>
+                      <td style="white-space:normal;">${likedText}</td>
                       <td style="white-space:normal;">${improveText}</td>
                       <td style="white-space:normal;">${escapeAttr(c.feedback || '—')}</td>
                     </tr>`;
@@ -2027,10 +2083,14 @@
         const preVal = (document.getElementById('fatigueBeforeInput')?.value || '').trim();
         const postVal = (document.getElementById('fatigueAfterInput')?.value || '').trim();
         const hasThrowingLog = hasThrowingMatrix && (throwsVal !== '' || preVal !== '' || postVal !== '');
+        const likedOtherTrim = (questionnaireDraft.likedOther || '').trim();
+        const improveOtherTrim = (questionnaireDraft.improveOther || '').trim();
         const hasQuestionnaire = showQuestionnaire && (
           ['command', 'offspeed', 'armFeel', 'tempo', 'execution'].some(k => Boolean(questionnaireDraft[k])) ||
           (questionnaireDraft.liked && questionnaireDraft.liked.length > 0) ||
-          (questionnaireDraft.improve && questionnaireDraft.improve.length > 0)
+          (questionnaireDraft.improve && questionnaireDraft.improve.length > 0) ||
+          Boolean(likedOtherTrim) ||
+          Boolean(improveOtherTrim)
         );
 
         if (!checked.length && !hasThrowingLog && !hasQuestionnaire && !feedback) {
@@ -2063,7 +2123,9 @@
           tempo: questionnaireDraft.tempo,
           execution: questionnaireDraft.execution,
           liked: [...(questionnaireDraft.liked || [])],
-          improve: [...(questionnaireDraft.improve || [])]
+          likedOther: likedOtherTrim,
+          improve: [...(questionnaireDraft.improve || [])],
+          improveOther: improveOtherTrim
         } : null;
 
         if (hasQuestionnaire) {
