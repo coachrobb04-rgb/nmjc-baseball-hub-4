@@ -867,6 +867,7 @@
       <label for="teamFocusInput">Daily Team Focus:</label>
       <input id="teamFocusInput" type="text" placeholder="Type today's short focus every player must lock in (e.g., Win the first pitch)" />
       <button id="saveTeamFocusBtn" class="btn btn-crimson" type="button">Save Team Focus</button>
+      <button id="clearTeamFocusAcksBtn" class="btn btn-dark" type="button">Clear Lock-Ins</button>
       <span id="teamFocusCountPill" class="group-pill">0 / 37 Locked In Today</span>
       <span id="teamFocusStatus" class="status-note" style="margin-left:0;"></span>
       <div id="missingLockInsList" class="missing-lockins-wrap hidden"></div>
@@ -2421,6 +2422,20 @@
       status.textContent = res.ok
         ? (msg ? 'Team Focus posted & synced!' : 'Team Focus cleared!')
         : 'Saved on this device';
+    });
+
+    document.getElementById('clearTeamFocusAcksBtn').addEventListener('click', async () => {
+      if (!confirm('Reset all Daily Team Focus lock-ins back to 0 / 37?')) return;
+      const status = document.getElementById('teamFocusStatus');
+      localStorage.removeItem(TEAM_FOCUS_ACKS_KEY);
+      state.teamFocusAcksByPlayer = {};
+      renderTeamFocusEditor();
+      if (selectedPlayerNum) renderPlayerHub();
+      status.className = 'status-note';
+      status.textContent = 'Clearing lock-ins…';
+      const res = await postToAppsScript({ action: 'clearTeamFocusAcks', date: new Date().toISOString().slice(0, 10) });
+      status.className = res.ok ? 'status-note status-ok' : 'status-note status-warn';
+      status.textContent = res.ok ? 'All lock-ins cleared & synced!' : 'Cleared on this device';
     });
 
     document.querySelectorAll('#coachNavTabs .tab-btn').forEach(btn => {
