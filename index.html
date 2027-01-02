@@ -656,35 +656,51 @@
     }
 
     /**
-     * Recognizes and normalizes worksheet dates to MM/dd/yy (e.g., 1/2/27, 01/02/27, 01/02/2027, 2027-01-02).
-     * Returns weekday names unchanged (lowercased when matched).
+     * Parses date values by numeric parts without local/UTC midnight rollover.
+     * Supports MM/dd/yy, M/D/YY, MM/dd/yyyy, yyyy-MM-dd, and Date objects.
      */
-    function toMmDdYy(value, fallbackYear = '2027') {
-      if (value === null || value === undefined || value === '') return '';
+    function parseDateParts(value, fallbackYear = '2027') {
+      if (value === null || value === undefined || value === '') return null;
+
       if (value instanceof Date && !Number.isNaN(value.getTime())) {
-        return `${pad2(value.getMonth() + 1)}/${pad2(value.getDate())}/${String(value.getFullYear()).slice(-2)}`;
+        return {
+          month: value.getUTCMonth() + 1,
+          day: value.getUTCDate(),
+          year2: pad2(String(value.getUTCFullYear()).slice(-2))
+        };
       }
+
       const raw = String(value).trim();
-      if (!raw) return '';
+      if (!raw) return null;
 
-      if (raw.indexOf('-') === 4 && raw.length >= 10) {
-        const parts = raw.substring(0, 10).split('-');
-        if (parts.length === 3) {
-          return `${pad2(parts[1])}/${pad2(parts[2])}/${parts[0].slice(-2)}`;
-        }
+      const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return {
+          month: Number(isoMatch[2]),
+          day: Number(isoMatch[3]),
+          year2: pad2(isoMatch[1].slice(-2))
+        };
       }
 
-      if (raw.indexOf('/') > -1) {
-        const parts = raw.split('/');
-        if (parts.length >= 2) {
-          let yy = parts[2] ? String(parts[2]).trim() : String(fallbackYear).slice(-2);
-          if (yy.length === 4) yy = yy.slice(-2);
-          if (yy.length === 1) yy = '0' + yy;
-          return `${pad2(parts[0].trim())}/${pad2(parts[1].trim())}/${yy}`;
-        }
+      const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+      if (slashMatch) {
+        const yr = slashMatch[3] ? String(slashMatch[3]).slice(-2) : String(fallbackYear).slice(-2);
+        return {
+          month: Number(slashMatch[1]),
+          day: Number(slashMatch[2]),
+          year2: pad2(yr)
+        };
       }
 
-      return raw.toLowerCase();
+      return null;
+    }
+
+    function toMmDdYy(value, fallbackYear = '2027') {
+      const parts = parseDateParts(value, fallbackYear);
+      if (parts) {
+        return `${pad2(parts.month)}/${pad2(parts.day)}/${pad2(parts.year2)}`;
+      }
+      return String(value || '').trim().toLowerCase();
     }
 
     function getPrescribedDayRaw(item) {
@@ -693,14 +709,24 @@
     }
 
     function matchesPrescribedDate(dayValue, targetDateIso) {
-      const targetMmDdYy = toMmDdYy(targetDateIso);
-      const entryKey = toMmDdYy(dayValue, targetDateIso.slice(0, 4));
-      if (!entryKey) return false;
-      if (entryKey === targetMmDdYy) return true;
-      const dt = new Date(`${targetDateIso}T12:00:00`);
-      const fullDay = dt.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-      const shortDay = dt.toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase();
-      return entryKey === fullDay || entryKey === shortDay;
+      const targetParts = parseDateParts(targetDateIso);
+      if (!targetParts) return false;
+
+      const entryParts = parseDateParts(dayValue, `20${targetParts.year2}`);
+      if (entryParts) {
+        return (
+          entryParts.month === targetParts.month &&
+          entryParts.day === targetParts.day &&
+          entryParts.year2 === targetParts.year2
+        );
+      }
+
+      const raw = String(dayValue || '').trim().toLowerCase();
+      if (!raw) return false;
+      const dt = new Date(Date.UTC(Number(`20${targetParts.year2}`), targetParts.month - 1, targetParts.day, 12, 0, 0));
+      const fullDay = dt.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+      const shortDay = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }).toLowerCase();
+      return raw === fullDay || raw === shortDay;
     }
 
     function matchesPrescribedTarget(targetStr, player) {
@@ -862,11 +888,11 @@
         { day: 'Monday', time: '1:30 PM', title: 'Two-Way Split (Hitting + Pitching Prep)', groupId: 'g6', notes: 'Exclusively #18 Ellison #23 Brault #33 Warren #36 Yun' }
       ],
       prescribedLifts: [
-        { day: '01/02/27', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetSpeed: '0.80+', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
-        { day: '01/02/27', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetSpeed: '0.65-0.75', trackVbt: true, notes: 'Stay locked in the power window' },
-        { day: '01/02/27', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetSpeed: '', trackVbt: false, notes: 'Control eccentric, full depth' },
-        { day: '01/02/27', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetSpeed: '', trackVbt: false, notes: 'No torso twist' },
-        { day: '01/02/27', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetSpeed: '', trackVbt: false, notes: 'Arm care finisher' }
+        { day: '01/03/27', target: 'All', exercise: 'Trap Bar Deadlift', targetSets: '4', targetReps: '5', targetSpeed: '0.80+', trackVbt: true, notes: 'Focus on explosive concentric drive (Vitruve)' },
+        { day: '01/03/27', target: 'All', exercise: 'Barbell Bench Press', targetSets: '4', targetReps: '6', targetSpeed: '0.65-0.75', trackVbt: true, notes: 'Stay locked in the power window' },
+        { day: '01/03/27', target: 'All', exercise: 'Rear Foot Elevated Split Squat', targetSets: '3', targetReps: '8/leg', targetSpeed: '', trackVbt: false, notes: 'Control eccentric, full depth' },
+        { day: '01/03/27', target: 'All', exercise: '1-Arm DB Row', targetSets: '3', targetReps: '10/side', targetSpeed: '', trackVbt: false, notes: 'No torso twist' },
+        { day: '01/03/27', target: 'g4, g5, g6', exercise: 'Band External Rotation', targetSets: '3', targetReps: '12/side', targetSpeed: '', trackVbt: false, notes: 'Arm care finisher' }
       ],
       throwing: {
         '1/10 - 1/17': {
